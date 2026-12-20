@@ -238,3 +238,18 @@
  .editor-canvas-wrap{aspect-ratio:1/1.12;padding:8px}
  .editor-tools>button{padding:7px 8px}
 }
+
+/* Direct canvas selection and layer inspector controls */
+.editor-canvas-copy h1,.editor-canvas-copy p,.editor-canvas-kicker{cursor:pointer}
+.element-selected{outline:2px solid #b4ff45!important;outline-offset:4px}
+.editor-user-element{position:absolute;z-index:5;display:flex;align-items:center;justify-content:center;min-width:24px;min-height:20px;padding:4px;cursor:move;touch-action:none;user-select:none;font-size:clamp(9px,1.2vw,16px);overflow:hidden}
+.editor-property-input,.editor-inspector textarea{width:100%;box-sizing:border-box;background:#101a13;border:1px solid rgba(160,255,180,.16);border-radius:8px;color:#eaf2eb;padding:10px;font:inherit;font-size:11px;margin:0 0 13px;outline:none}
+.editor-property-input:focus,.editor-inspector textarea:focus{border-color:#b4ff45}
+.editor-position-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 13px}
+.editor-position-row input{min-width:0;width:100%;box-sizing:border-box;background:#101a13;border:1px solid rgba(160,255,180,.16);border-radius:7px;color:#eaf2eb;padding:8px;font:inherit;font-size:11px}
+.editor-delete-layer{width:100%;border:1px solid rgba(255,100,100,.3);background:rgba(255,80,80,.08);color:#ff9999;border-radius:8px;padding:9px;margin:2px 0 14px;font:inherit;font-size:10px;cursor:pointer}
+@media(max-width:700px){
+ .editor-inspector .editor-property-input,.editor-inspector textarea{font-size:12px}
+ .editor-user-element{font-size:10px}
+ .editor-position-row input{font-size:12px}
+}
