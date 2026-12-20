@@ -57,9 +57,47 @@ function Header() { const [open,setOpen]=useState(false); return <header classNa
 
 function App() {
   const heroRef=useRef(null); const [cursor,setCursor]=useState({x:0,y:0}); const [yearly,setYearly]=useState(false);
+  const [pageTransition,setPageTransition]=useState(false); const [quickTransition,setQuickTransition]=useState(false); const transitionCount=useRef(0);
   const {scrollYProgress}=useScroll(); const glowY=useTransform(scrollYProgress,[0,1],[0,180]);
   useEffect(()=>{const move=e=>setCursor({x:(e.clientX/window.innerWidth-.5)*12,y:(e.clientY/window.innerHeight-.5)*12});window.addEventListener('mousemove',move);return()=>window.removeEventListener('mousemove',move)},[]);
-  return <div className="app-shell" id="home"><div className="noise"/><div className="ambient ambient-one"/><div className="ambient ambient-two"/><Header/>
+  useEffect(()=>{
+    let revealTimer, exitTimer;
+    const navigate=e=>{
+      const link=e.target.closest('a[href^="#"]');
+      if(!link) return;
+      const hash=link.getAttribute('href');
+      if(!hash || hash==='#') return;
+      const target=document.getElementById(decodeURIComponent(hash.slice(1)));
+      if(!target) return;
+      e.preventDefault();
+      const quick=transitionCount.current>0;
+      transitionCount.current+=1;
+      setQuickTransition(quick);
+      setPageTransition(true);
+      window.clearTimeout(revealTimer); window.clearTimeout(exitTimer);
+      revealTimer=window.setTimeout(()=>{
+        target.scrollIntoView({behavior:'smooth',block:'start'});
+        if(window.history?.replaceState) window.history.replaceState(null,'',hash);
+      },quick?260:520);
+      exitTimer=window.setTimeout(()=>setPageTransition(false),quick?690:1050);
+    };
+    document.addEventListener('click',navigate);
+    return ()=>{document.removeEventListener('click',navigate);window.clearTimeout(revealTimer);window.clearTimeout(exitTimer)};
+  },[]);
+  return <div className="app-shell" id="home"><div className="noise"/><div className="ambient ambient-one"/><div className="ambient ambient-two"/>
+    <AnimatePresence>
+      {pageTransition&&<motion.div className={`page-transition ${quickTransition?'is-quick':''}`} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,transition:{duration:.28}}}>
+        <motion.div className="transition-orb" initial={{scale:.15,opacity:0}} animate={{scale:1,opacity:1}} transition={{duration:quickTransition?.48:.72,ease:[.16,1,.3,1]}}/>
+        <motion.div className="transition-core" initial={{scale:.55,rotate:-35}} animate={{scale:1,rotate:0}} transition={{duration:quickTransition?.42:.65,ease:[.16,1,.3,1]}}>
+          <span className="brand-mark transition-mark"><span/></span>
+        </motion.div>
+        <motion.div className="transition-wordmark" initial={{opacity:0,y:12,filter:'blur(8px)'}} animate={{opacity:1,y:0,filter:'blur(0px)'}} transition={{delay:quickTransition?.08:.18,duration:.35}}>
+          ArcDesign <b>AI</b><small>MAKE SPACE FOR IDEAS</small>
+        </motion.div>
+        <motion.div className="transition-sweep" initial={{scaleX:0}} animate={{scaleX:1}} transition={{delay:quickTransition?.1:.2,duration:quickTransition?.28:.42,ease:'easeInOut'}}/>
+      </motion.div>}
+    </AnimatePresence>
+    <Header/>
     <main>
       <section className="hero section-wrap" id="product" ref={heroRef}><div className="hero-copy"><motion.div className="eyebrow hero-pill" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:.15}}><span className="pill-spark"><Sparkles size={13}/></span> THE AI-NATIVE DESIGN PLATFORM</motion.div><motion.h1 initial={{opacity:0,y:25}} animate={{opacity:1,y:0}} transition={{delay:.25,duration:.7}}>Design without<br/>limits<span className="lime-period">.</span></motion.h1><motion.p className="hero-desc" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:.4}}>A next-generation design platform that brings professional design tools, real-time collaboration and powerful AI together — at a price you can actually afford.</motion.p><motion.div className="hero-ctas" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:.55}}><Button>Start for free <ArrowRight size={16}/></Button><Button kind="secondary" href="#showcase"><Play size={14}/> Watch the vision</Button></motion.div><motion.div className="hero-checks" initial={{opacity:0}} animate={{opacity:1}} transition={{delay:.7}}><span><Check/> Student first month free</span><span><Check/> No credit card required</span><span><Check/> Full design tools</span></motion.div></div>
         <motion.div className="hero-visual" style={{x:cursor.x*.35,y:cursor.y*.35}}><div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/><div className="hero-glow-ball"/><div className="ai-float-tag"><Sparkles size={15}/> AI GENERATE</div><EditorPreview/><div className="hero-prompt-float"><Sparkles size={15}/><span>Create a modern sneaker landing page...</span><button><ArrowRight size={15}/></button></div></motion.div>
