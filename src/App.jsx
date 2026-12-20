@@ -72,7 +72,7 @@ function AuthScreen({mode,onMode,onClose}) {
       <div className="auth-socials">
         <button onClick={()=>provider('Google')}><span className="google-g">G</span> Continue with Google</button>
         <button onClick={()=>provider('GitHub')}><Github size={18}/> Continue with GitHub</button>
-        <button onClick={()=>provider('Apple')}><svg className="apple-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.7 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.5.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.8-.4 6.9 1.1 9.1.7 1.1 1.5 2.3 2.6 2.2 1-.1 1.4-.7 2.7-.7s1.7.7 2.8.7c1.2 0 1.9-1.1 2.6-2.2.8-1.2 1.1-2.4 1.1-2.5-.1 0-2-.8-2-3.9ZM14.6 6.5c.6-.8 1-1.8.9-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.8-1.3Z"/></svg> Continue with Apple</button>
+        <button onClick={()=>provider('Apple')}><svg className="apple-logo" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{width:'18px',height:'18px',minWidth:'18px',maxWidth:'18px',minHeight:'18px',maxHeight:'18px',display:'block',flex:'0 0 18px'}}><path fill="currentColor" d="M16.7 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.5.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.8-.4 6.9 1.1 9.1.7 1.1 1.5 2.3 2.6 2.2 1-.1 1.4-.7 2.7-.7s1.7.7 2.8.7c1.2 0 1.9-1.1 2.6-2.2.8-1.2 1.1-2.4 1.1-2.5-.1 0-2-.8-2-3.9ZM14.6 6.5c.6-.8 1-1.8.9-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.8-1.3Z"/></svg> Continue with Apple</button>
       </div>
       <div className="auth-divider"><span/> <small>OR CONTINUE WITH EMAIL</small> <span/></div>
       <form className="auth-form" onSubmit={submit}>
