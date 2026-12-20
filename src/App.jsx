@@ -8,6 +8,7 @@ import {
   SlidersHorizontal, Eye, Download, Laptop, Tablet, CreditCard
 } from 'lucide-react';
 import './styles.css';
+import { supabase, isSupabaseConfigured } from './lib/supabase.js';
 
 const features = [
   { icon: Sparkles, title: 'AI Design Generation', desc: 'Turn a simple prompt into editable interfaces, complete screens and full websites.', tone: 'lime' },
@@ -56,42 +57,85 @@ function DashboardPreview() { return <div className="dashboard-mock"><aside><div
 function Header({onAuth}) { const [open,setOpen]=useState(false); return <header className="site-header"><div className="header-inner"><Logo/><nav className={open?'nav-open':''}><a href="#product" onClick={()=>setOpen(false)}>Product <ChevronDown size={12}/></a><a href="#features" onClick={()=>setOpen(false)}>Features</a><a href="#showcase" onClick={()=>setOpen(false)}>Resources <ChevronDown size={12}/></a><a href="#pricing" onClick={()=>setOpen(false)}>Pricing</a></nav><div className="header-right"><button className="login auth-trigger" onClick={()=>onAuth('login')}>Log in</button><button className="btn primary auth-trigger" onClick={()=>onAuth('signup')}>Get started <ArrowRight size={15}/></button></div><button className="mobile-menu" onClick={()=>setOpen(!open)} aria-label="Toggle navigation">{open?<X/>:<Menu/>}</button></div></header>; }
 
 
-function AuthScreen({mode,onMode,onClose}) {
+function AuthScreen({mode,onMode,onClose,onAuthenticated}) {
+  const [fullName,setFullName]=useState('');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
   const [notice,setNotice]=useState('');
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
   const isSignup=mode==='signup';
-  const provider=(name)=>setNotice(`${name} sign-in needs OAuth credentials and a backend connection. This is currently a frontend preview.`);
-  const submit=e=>{e.preventDefault();setNotice('The form UI is ready. Account creation and sign-in will work after authentication is connected.');};
-  return <motion.div className="auth-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
+  const clearMessages=()=>{setNotice('');setError('')};
+  const provider=async(name)=>{
+    clearMessages();
+    if(!isSupabaseConfigured){setError('Authentication is not configured yet. Add your Supabase URL and anon key to the Vercel environment variables.');return;}
+    setBusy(true);
+    const {error:oauthError}=await supabase.auth.signInWithOAuth({provider:name,options:{redirectTo:window.location.origin}});
+    if(oauthError){setError(oauthError.message);setBusy(false);}
+  };
+  const submit=async(e)=>{
+    e.preventDefault();clearMessages();
+    if(!isSupabaseConfigured){setError('Connect Supabase first by adding VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel.');return;}
+    setBusy(true);
+    try{
+      if(isSignup){
+        const {data,error:signupError}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin}});
+        if(signupError) throw signupError;
+        if(data.session){onAuthenticated(data.session.user);}
+        else setNotice('Account created. Check your email for the verification link, then return here to log in.');
+      }else{
+        const {data,error:loginError}=await supabase.auth.signInWithPassword({email,password});
+        if(loginError) throw loginError;
+        onAuthenticated(data.user);
+      }
+    }catch(err){setError(err.message||'Authentication failed. Please try again.');}
+    finally{setBusy(false);}
+  };
+  const resetPassword=async()=>{
+    clearMessages();
+    if(!isSupabaseConfigured){setError('Connect Supabase first to enable password recovery.');return;}
+    if(!email){setError('Enter your email address first.');return;}
+    setBusy(true);
+    const {error:resetError}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+    if(resetError)setError(resetError.message);else setNotice('Password reset email sent. Check your inbox.');
+    setBusy(false);
+  };
+  return <motion.div className="auth-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}>
     <motion.section className="auth-panel" initial={{opacity:0,y:22,scale:.98}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:12,scale:.98}} transition={{duration:.28}} role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <button className="auth-close" onClick={onClose} aria-label="Close"><X size={19}/></button>
+      <button className="auth-close" onClick={onClose} aria-label="Close" disabled={busy}><X size={19}/></button>
       <div className="auth-brand"><span className="brand-mark"><span/></span><span>ArcDesign <b>AI</b></span></div>
       <div className="auth-heading"><div className="eyebrow"><Sparkles size={13}/> YOUR CREATIVE SPACE</div><h2 id="auth-title">{isSignup?'Create your account':'Welcome back'}<span>.</span></h2><p>{isSignup?'Start creating with ArcDesign AI.':'Sign in to continue to your workspace.'}</p></div>
-      <div className="auth-switch"><button className={!isSignup?'active':''} onClick={()=>{onMode('login');setNotice('')}}>Log in</button><button className={isSignup?'active':''} onClick={()=>{onMode('signup');setNotice('')}}>Sign up</button></div>
+      <div className="auth-switch"><button className={!isSignup?'active':''} onClick={()=>{onMode('login');clearMessages()}}>Log in</button><button className={isSignup?'active':''} onClick={()=>{onMode('signup');clearMessages()}}>Sign up</button></div>
       <div className="auth-socials">
-        <button onClick={()=>provider('Google')}><span className="google-g">G</span> Continue with Google</button>
-        <button onClick={()=>provider('GitHub')}><Github size={18}/> Continue with GitHub</button>
-        <button onClick={()=>provider('Apple')}><svg className="apple-logo" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{width:'18px',height:'18px',minWidth:'18px',maxWidth:'18px',minHeight:'18px',maxHeight:'18px',display:'block',flex:'0 0 18px'}}><path fill="currentColor" d="M16.7 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.5.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.8-.4 6.9 1.1 9.1.7 1.1 1.5 2.3 2.6 2.2 1-.1 1.4-.7 2.7-.7s1.7.7 2.8.7c1.2 0 1.9-1.1 2.6-2.2.8-1.2 1.1-2.4 1.1-2.5-.1 0-2-.8-2-3.9ZM14.6 6.5c.6-.8 1-1.8.9-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.8-1.3Z"/></svg> Continue with Apple</button>
+        <button onClick={()=>provider('google')} disabled={busy}><span className="google-g">G</span> Continue with Google</button>
+        <button onClick={()=>provider('github')} disabled={busy}><Github size={18}/> Continue with GitHub</button>
+        <button onClick={()=>provider('apple')} disabled={busy}><svg className="apple-logo" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{width:'18px',height:'18px',minWidth:'18px',maxWidth:'18px',minHeight:'18px',maxHeight:'18px',display:'block',flex:'0 0 18px'}}><path fill="currentColor" d="M16.7 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.6-1.7-3.2-1.7-1.3-.1-2.5.8-3.2.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.8-.4 6.9 1.1 9.1.7 1.1 1.5 2.3 2.6 2.2 1-.1 1.4-.7 2.7-.7s1.7.7 2.8.7c1.2 0 1.9-1.1 2.6-2.2.8-1.2 1.1-2.4 1.1-2.5-.1 0-2-.8-2-3.9ZM14.6 6.5c.6-.8 1-1.8.9-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.8-1.3Z"/></svg> Continue with Apple</button>
       </div>
       <div className="auth-divider"><span/> <small>OR CONTINUE WITH EMAIL</small> <span/></div>
       <form className="auth-form" onSubmit={submit}>
-        {isSignup&&<label>Full name<input type="text" placeholder="Your name" autoComplete="name" required/></label>}
+        {isSignup&&<label>Full name<input type="text" placeholder="Your name" value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" required/></label>}
         <label>Email address<input type="email" placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
-        <label>Password<input type="password" placeholder="At least 8 characters" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} autoComplete={isSignup?'new-password':'current-password'} required/></label>
-        {!isSignup&&<button type="button" className="forgot-link" onClick={()=>setNotice('Password reset will be available after the authentication service is connected.')}>Forgot password?</button>}
-        <button className="auth-submit" type="submit">{isSignup?'Create account':'Log in'} <ArrowRight size={16}/></button>
+        <label>Password<input type="password" placeholder={isSignup?'At least 8 characters':'Your password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} autoComplete={isSignup?'new-password':'current-password'} required/></label>
+        {!isSignup&&<button type="button" className="forgot-link" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
+        <button className="auth-submit" type="submit" disabled={busy}>{busy?'Please wait…':isSignup?'Create account':'Log in'} {!busy&&<ArrowRight size={16}/>}</button>
       </form>
+      {error&&<div className="auth-notice auth-error" role="alert">{error}</div>}
       {notice&&<div className="auth-notice" role="status">{notice}</div>}
       <p className="auth-terms">By continuing, you agree to our <a href="#terms" onClick={onClose}>Terms</a> and <a href="#privacy" onClick={onClose}>Privacy Policy</a>.</p>
-      <div className="auth-foot">{isSignup?'Already have an account?':'New to ArcDesign AI?'} <button onClick={()=>{onMode(isSignup?'login':'signup');setNotice('')}}>{isSignup?'Log in':'Create an account'}</button></div>
+      <div className="auth-foot">{isSignup?'Already have an account?':'New to ArcDesign AI?'} <button onClick={()=>{onMode(isSignup?'login':'signup');clearMessages()}}>{isSignup?'Log in':'Create an account'}</button></div>
     </motion.section>
   </motion.div>;
 }
 
 function App() {
-  const heroRef=useRef(null); const [cursor,setCursor]=useState({x:0,y:0}); const [yearly,setYearly]=useState(false); const [authOpen,setAuthOpen]=useState(false); const [authMode,setAuthMode]=useState('signup');
+  const heroRef=useRef(null); const [cursor,setCursor]=useState({x:0,y:0}); const [yearly,setYearly]=useState(false); const [authOpen,setAuthOpen]=useState(false); const [authMode,setAuthMode]=useState('signup'); const [authUser,setAuthUser]=useState(null);
   const [pageTransition,setPageTransition]=useState(false); const [quickTransition,setQuickTransition]=useState(false); const transitionCount=useRef(0);
+  useEffect(()=>{
+    if(!isSupabaseConfigured)return;
+    supabase.auth.getSession().then(({data})=>setAuthUser(data.session?.user??null));
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>setAuthUser(session?.user??null));
+    return ()=>subscription.unsubscribe();
+  },[]);
   const {scrollYProgress}=useScroll(); const glowY=useTransform(scrollYProgress,[0,1],[0,180]);
   useEffect(()=>{const move=e=>setCursor({x:(e.clientX/window.innerWidth-.5)*12,y:(e.clientY/window.innerHeight-.5)*12});window.addEventListener('mousemove',move);return()=>window.removeEventListener('mousemove',move)},[]);
   useEffect(()=>{
@@ -147,7 +191,7 @@ function App() {
       <section className="dashboard-section section-wrap" id="dashboard"><div className="section-heading"><div className="eyebrow"><LayoutTemplate size={14}/> YOUR CREATIVE HOME</div><h2>A workspace that <span>gets out of the way.</span></h2><p>Keep projects, inspiration and your team in one calm, organized space.</p></div><DashboardPreview/></section>
       <section className="pricing-section section-wrap" id="pricing"><div className="section-heading"><div className="eyebrow"><CreditCard size={14}/> SIMPLE & AFFORDABLE</div><h2>Big ideas. <span>Fair pricing.</span></h2><p>Professional creative tools shouldn't come with a professional-sized bill.</p><div className="billing-toggle"><button className={!yearly?'active':''} onClick={()=>setYearly(false)}>Monthly</button><button className={yearly?'active':''} onClick={()=>setYearly(true)}>Yearly <small>Save 20%</small></button></div></div><div className="pricing-grid">{plans.map((p,i)=><motion.div className={`price-card ${p.popular?'popular':''}`} key={p.name} initial={{opacity:0,y:25}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.08}}>{p.popular&&<div className="popular-tag">MOST POPULAR</div>}<div className="plan-top"><div className="plan-icon">{p.icon==='graduation'?<LayoutTemplate/>:p.icon==='pen'?<PenTool/>:p.icon==='crown'?<Zap/>:<Users/>}</div><h3>{p.name}</h3>{p.tag&&<span className="free-tag">{p.tag}</span>}</div><p>{p.desc}</p><div className="price"><span>₹</span>{yearly?Math.round(Number(p.price)*.8):p.price}<small>/ month</small></div><div className="price-divider"/ ><ul>{p.items.map(item=><li key={item}><Check size={14}/>{item}</li>)}</ul><a className={`plan-cta ${p.popular?'filled':''}`} href="#get-started">{p.cta} <ArrowRight size={14}/></a><small className="billing-note">{yearly?'Billed annually':'Billed monthly'} · Cancel anytime</small></motion.div>)}</div><p className="pricing-footnote">Student plan: first month free, then ₹199/month. Student eligibility verification applies. Team plan: ₹699 per user/month.</p></section>
       <section className="final-cta section-wrap" id="get-started"><div className="cta-glow"/><div className="eyebrow"><Sparkles size={14}/> YOUR NEXT IDEA STARTS HERE</div><h2>Make something<br/><span>remarkable.</span></h2><p>Bring the idea. We'll bring the canvas.</p><Button>Start designing for free <ArrowRight size={16}/></Button><small>No credit card required to explore.</small></section>
-    </main><AnimatePresence>{authOpen&&<AuthScreen mode={authMode} onMode={setAuthMode} onClose={()=>setAuthOpen(false)}/>}</AnimatePresence><footer className="site-footer section-wrap"><div><Logo/><p>Design, prototype and create without limits.</p></div><div className="footer-links"><a href="#product">Product</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#showcase">AI Studio</a><a href="mailto:hello@arcdesign.ai">Contact</a></div><div className="footer-social"><a href="#home" aria-label="Twitter"><Twitter/></a><a href="#home" aria-label="Instagram"><Instagram/></a><a href="#home" aria-label="GitHub"><Github/></a></div><div className="footer-bottom"><span>© 2026 ArcDesign AI. All rights reserved.</span><span>Made for the makers. <span className="lime-period">✳</span></span></div></footer>
+    </main><AnimatePresence>{authOpen&&<AuthScreen mode={authMode} onMode={setAuthMode} onClose={()=>setAuthOpen(false)} onAuthenticated={(user)=>{setAuthUser(user);setAuthOpen(false)}}/>}</AnimatePresence><footer className="site-footer section-wrap"><div><Logo/><p>Design, prototype and create without limits.</p></div><div className="footer-links"><a href="#product">Product</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#showcase">AI Studio</a><a href="mailto:hello@arcdesign.ai">Contact</a></div><div className="footer-social"><a href="#home" aria-label="Twitter"><Twitter/></a><a href="#home" aria-label="Instagram"><Instagram/></a><a href="#home" aria-label="GitHub"><Github/></a></div><div className="footer-bottom"><span>© 2026 ArcDesign AI. All rights reserved.</span><span>Made for the makers. <span className="lime-period">✳</span></span></div></footer>
   </div>;
 }
 
