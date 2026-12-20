@@ -128,45 +128,54 @@ function AuthScreen({mode,onMode,onClose,onAuthenticated}) {
 }
 
 
+
+function DesignEditor({project,onBack,onSave}) {
+  const [name,setName]=useState(project.name);
+  const [title,setTitle]=useState(project.title||'Make something\nremarkable.');
+  const [subtitle,setSubtitle]=useState(project.subtitle||'A little space for your next big idea.');
+  const [background,setBackground]=useState(project.background||'#101b14');
+  const [accent,setAccent]=useState(project.accent||'#b4ff45');
+  const [elements,setElements]=useState(project.elements||[{id:1,type:'shape',label:'Accent shape'}]);
+  const [selected,setSelected]=useState('title');
+  const [saved,setSaved]=useState(false);
+  const save=()=>{onSave({...project,name,title,subtitle,background,accent,elements,updated:'Saved just now'});setSaved(true);window.setTimeout(()=>setSaved(false),1800)};
+  const add=(type)=>{const id=Date.now();setElements(v=>[...v,{id,type,label:type==='text'?'New text':type==='circle'?'Circle':'Rectangle'}]);setSelected(String(id))};
+  return <div className="editor-shell">
+    <header className="editor-topbar"><button className="editor-back" onClick={onBack}>← <span>Back to workspace</span></button><div className="editor-docname"><span className="editor-live-dot"/> <input aria-label="Project name" value={name} onChange={e=>setName(e.target.value)}/></div><div className="editor-actions"><span className="editor-saved">{saved?'Saved':'Draft'}</span><button className="editor-save" onClick={save}><Download size={15}/> Save</button></div></header>
+    <div className="editor-layout">
+      <aside className="editor-tools"><div className="editor-tools-label">INSERT</div><button onClick={()=>add('text')}><Type/> Text</button><button onClick={()=>add('shape')}><Square/> Rectangle</button><button onClick={()=>add('circle')}><Circle/> Circle</button><div className="editor-tools-label editor-layers-label">LAYERS</div><button className={selected==='title'?'chosen':''} onClick={()=>setSelected('title')}><Type/> Heading</button><button className={selected==='subtitle'?'chosen':''} onClick={()=>setSelected('subtitle')}><Type/> Body text</button>{elements.map(el=><button key={el.id} className={selected===String(el.id)?'chosen':''} onClick={()=>setSelected(String(el.id))}>{el.type==='circle'?<Circle/>:el.type==='text'?<Type/>:<Square/>}{el.label}</button>)}</aside>
+      <main className="editor-stage"><div className="editor-stage-head"><span>Page 1 <small>·</small> 1440 × 900</span><span>100%</span></div><div className="editor-canvas-wrap"><div className="editor-canvas" style={{background}} onClick={()=>setSelected('canvas')}><div className="editor-canvas-kicker" style={{color:accent}}>ARC / CREATIVE STUDIO</div><div className="editor-canvas-copy"><h1 style={{color:'#f2f7f1'}}>{title.split('\n').map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{line}</React.Fragment>)}</h1><p style={{color:'#aab9ad'}}>{subtitle}</p><button style={{background:accent}}>Explore concept <ArrowRight size={15}/></button></div><div className="editor-art-shape" style={{background:accent}}/><div className="editor-art-orbit"/></div></div><div className="editor-hint">Select an element from Layers to edit its content and styling.</div></main>
+      <aside className="editor-inspector"><div className="editor-inspector-head">Design properties</div>{selected==='title'?<><label>HEADING TEXT</label><textarea value={title} onChange={e=>setTitle(e.target.value)} rows={3}/></>:selected==='subtitle'?<><label>BODY TEXT</label><textarea value={subtitle} onChange={e=>setSubtitle(e.target.value)} rows={3}/></>:<><label>SELECTED LAYER</label><p className="editor-layer-note">{elements.find(el=>String(el.id)===selected)?.label||'Canvas'}</p></>}<label>CANVAS BACKGROUND</label><div className="editor-color-row"><input type="color" value={background} onChange={e=>setBackground(e.target.value)}/><span>{background}</span></div><label>ACCENT COLOR</label><div className="editor-color-row"><input type="color" value={accent} onChange={e=>setAccent(e.target.value)}/><span>{accent}</span></div><div className="editor-inspector-note"><Sparkles size={15}/> More editing controls, assets and export formats are coming in upcoming phases.</div></aside>
+    </div>
+  </div>;
+}
+
 function WorkspaceDashboard({user,onLogout}) {
   const [active,setActive]=useState('Home');
   const [query,setQuery]=useState('');
-  const [projects,setProjects]=useState([
-    {id:1,name:'Sneaker Store',type:'Website design',updated:'Edited just now',tone:'project-lime',kind:'WEB'},
-    {id:2,name:'ArcDesign Mobile App',type:'Mobile app',updated:'Edited yesterday',tone:'project-violet',kind:'APP'},
-    {id:3,name:'Studio Portfolio',type:'Brand & portfolio',updated:'Edited 3 days ago',tone:'project-orange',kind:'WEB'},
-  ]);
+  const [editorProject,setEditorProject]=useState(null);
   const [notice,setNotice]=useState('');
+  const [projects,setProjects]=useState(()=>{
+    try{const saved=JSON.parse(localStorage.getItem('arcdesign-projects')||'null');if(saved)return saved;}catch{}
+    return [{id:1,name:'Sneaker Store',type:'Website design',updated:'Edited just now',tone:'project-lime',kind:'WEB'},{id:2,name:'ArcDesign Mobile App',type:'Mobile app',updated:'Edited yesterday',tone:'project-violet',kind:'APP'},{id:3,name:'Studio Portfolio',type:'Brand & portfolio',updated:'Edited 3 days ago',tone:'project-orange',kind:'WEB'}];
+  });
+  useEffect(()=>{localStorage.setItem('arcdesign-projects',JSON.stringify(projects));},[projects]);
   const displayName=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Creator';
   const initials=displayName.split(/[ ._-]/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
   const visible=projects.filter(p=>p.name.toLowerCase().includes(query.toLowerCase()));
-  const createProject=()=>{
-    const id=Date.now();
-    setProjects(prev=>[{id,name:'Untitled project',type:'New design',updated:'Created just now',tone:'project-lime',kind:'DRAFT'},...prev]);
-    setNotice('New project created. The design editor will be connected in the next phase.');
-  };
+  const createProject=()=>{const p={id:Date.now(),name:'Untitled project',type:'Website design',updated:'Created just now',tone:'project-lime',kind:'DRAFT'};setProjects(prev=>[p,...prev]);setEditorProject(p);};
+  const saveProject=(updated)=>{setProjects(prev=>prev.map(p=>p.id===updated.id?updated:p));setEditorProject(updated);};
+  const handleLogout=async()=>{if(isSupabaseConfigured)await supabase.auth.signOut();onLogout();};
+  if(editorProject)return <DesignEditor project={editorProject} onBack={()=>setEditorProject(null)} onSave={saveProject}/>;
   const nav=[['Home',LayoutTemplate],['Your projects',Folder],['Templates',Layers3],['AI Studio',Sparkles],['Shared with you',Users]];
-  return <div className="workspace-shell">
-    <aside className="workspace-sidebar">
-      <div className="workspace-brand"><Logo/></div>
-      <button className={active==='Home'?'workspace-nav active':'workspace-nav'} onClick={()=>setActive('Home')}><LayoutTemplate size={18}/> Home</button>
-      {nav.slice(1).map(([label,Icon])=><button key={label} className={active===label?'workspace-nav active':'workspace-nav'} onClick={()=>setActive(label)}><Icon size={18}/> {label}</button>)}
-      <div className="workspace-side-bottom"><button className="workspace-nav" onClick={()=>setNotice('Workspace settings will be available soon.')}><SlidersHorizontal size={18}/> Settings</button><div className="workspace-user"><span className="workspace-avatar">{initials}</span><span><b>{displayName}</b><small>{user?.email}</small></span><button aria-label="Log out" onClick={onLogout}><ArrowRight size={16}/></button></div></div>
-    </aside>
-    <main className="workspace-main">
-      <header className="workspace-topbar"><div className="workspace-breadcrumb">Workspace <span>/</span> {active}</div><div className="workspace-top-actions"><label className="workspace-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..."/></label><button className="workspace-icon-btn" aria-label="Notifications" onClick={()=>setNotice('You are all caught up.')}><Bell size={18}/></button><button className="workspace-avatar" onClick={()=>setNotice(user?.email||'Account')} title="Account">{initials}</button></div></header>
-      <div className="workspace-content">
-        <section className="workspace-welcome"><div><div className="eyebrow"><Sparkles size={13}/> YOUR CREATIVE SPACE</div><h1>{active==='Home'?'Good to have you back,':active}<span>{active==='Home'?' '+displayName.split(' ')[0]:''}.</span></h1><p>What would you like to create today?</p></div><button className="workspace-create" onClick={createProject}><Plus size={18}/> New project</button></section>
+  return <div className="workspace-shell"><aside className="workspace-sidebar"><div className="workspace-brand"><Logo/></div><button className={active==='Home'?'workspace-nav active':'workspace-nav'} onClick={()=>setActive('Home')}><LayoutTemplate size={18}/> Home</button>{nav.slice(1).map(([label,Icon])=><button key={label} className={active===label?'workspace-nav active':'workspace-nav'} onClick={()=>setActive(label)}><Icon size={18}/> {label}</button>)}<div className="workspace-side-bottom"><button className="workspace-nav" onClick={()=>setNotice('Workspace settings will be available soon.')}><SlidersHorizontal size={18}/> Settings</button><div className="workspace-user"><span className="workspace-avatar">{initials}</span><span><b>{displayName}</b><small>{user?.email}</small></span><button aria-label="Log out" onClick={handleLogout}><ArrowRight size={16}/></button></div></div></aside>
+    <main className="workspace-main"><header className="workspace-topbar"><div className="workspace-breadcrumb">Workspace <span>/</span> {active}</div><div className="workspace-top-actions"><label className="workspace-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..."/></label><button className="workspace-icon-btn" aria-label="Notifications" onClick={()=>setNotice('You are all caught up.')}><Bell size={18}/></button><button className="workspace-avatar" onClick={()=>setNotice(user?.email||'Account')} title="Account">{initials}</button></div></header>
+      <div className="workspace-content"><section className="workspace-welcome"><div><div className="eyebrow"><Sparkles size={13}/> YOUR CREATIVE SPACE</div><h1>{active==='Home'?'Good to have you back,':active}<span>{active==='Home'?' '+displayName.split(' ')[0]:''}.</span></h1><p>What would you like to create today?</p></div><button className="workspace-create" onClick={createProject}><Plus size={18}/> New project</button></section>
         {notice&&<div className="workspace-notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
-        <section className="workspace-quickstart"><button onClick={createProject}><span className="quick-icon"><Plus/></span><b>Start from scratch</b><small>Begin with a blank canvas</small></button><button onClick={()=>setNotice('Template gallery is coming soon.')}><span className="quick-icon mint"><LayoutTemplate/></span><b>Explore templates</b><small>Start with a ready-made layout</small></button><button onClick={()=>setActive('AI Studio')}><span className="quick-icon violet"><Sparkles/></span><b>Generate with AI</b><small>Turn a prompt into a first draft</small></button></section>
+        <section className="workspace-quickstart"><button onClick={createProject}><span className="quick-icon"><Plus/></span><b>Start from scratch</b><small>Begin with a blank canvas</small></button><button onClick={()=>setNotice('Template gallery is planned for the next phase.')}><span className="quick-icon mint"><LayoutTemplate/></span><b>Explore templates</b><small>Start with a ready-made layout</small></button><button onClick={()=>setActive('AI Studio')}><span className="quick-icon violet"><Sparkles/></span><b>Generate with AI</b><small>Turn a prompt into a first draft</small></button></section>
         <section className="workspace-project-section"><div className="workspace-section-head"><div><h2>{query?'Search results':'Recent projects'}</h2><p>Your latest creative work, all in one place.</p></div><button onClick={()=>setActive('Your projects')}>View all <ArrowRight size={15}/></button></div>
-          {visible.length?<div className="workspace-project-grid">{visible.map((p,i)=><article className="workspace-project-card" key={p.id}><button className={'project-thumbnail '+p.tone} onClick={()=>setNotice(p.name+' — editor integration is coming next.')}><span className="project-kind">{p.kind}</span><div className="project-art"><span/><span/><span/></div><span className="project-open"><ArrowUpRight size={17}/></span></button><div className="project-card-meta"><div><h3>{p.name}</h3><p>{p.type} · {p.updated}</p></div><button aria-label={'More options for '+p.name} onClick={()=>setNotice('Project actions for '+p.name+' will be available soon.')}><MoreHorizontal/></button></div></article>)}</div>:<div className="workspace-empty">No projects match “{query}”.</div>}
-        </section>
-        <section className="workspace-bottom-grid"><article className="workspace-tip"><div className="eyebrow"><Zap size={13}/> QUICK TIP</div><h3>Great designs start with a clear idea.</h3><p>Describe the audience, goal and feeling you want your design to communicate.</p><button onClick={()=>setActive('AI Studio')}>Try AI Studio <ArrowRight size={15}/></button></article><article className="workspace-plan"><div><span className="plan-spark"><Sparkles size={17}/></span><div><h3>Your creative journey starts here</h3><p>Explore your workspace and build your first project.</p></div></div><div className="workspace-progress"><span/></div><small>Workspace setup · 1 of 4 steps</small></article></section>
-        <footer className="workspace-footer">ArcDesign AI <span>·</span> Make space for ideas.</footer>
-      </div>
-    </main>
-  </div>;
+          {visible.length?<div className="workspace-project-grid">{visible.map(p=><article className="workspace-project-card" key={p.id}><button className={'project-thumbnail '+p.tone} onClick={()=>setEditorProject(p)}><span className="project-kind">{p.kind}</span><div className="project-art"><span/><span/><span/></div><span className="project-open"><ArrowUpRight size={17}/></span></button><div className="project-card-meta"><div><h3>{p.name}</h3><p>{p.type} · {p.updated}</p></div><button aria-label={'Open '+p.name} onClick={()=>setEditorProject(p)}><MoreHorizontal/></button></div></article>)}</div>:<div className="workspace-empty">No projects match “{query}”.</div>}
+        </section><section className="workspace-bottom-grid"><article className="workspace-tip"><div className="eyebrow"><Zap size={13}/> QUICK TIP</div><h3>Great designs start with a clear idea.</h3><p>Describe the audience, goal and feeling you want your design to communicate.</p><button onClick={()=>setActive('AI Studio')}>Try AI Studio <ArrowRight size={15}/></button></article><article className="workspace-plan"><div><span className="plan-spark"><Sparkles size={17}/></span><div><h3>Your creative journey starts here</h3><p>Explore your workspace and build your first project.</p></div></div><div className="workspace-progress"><span/></div><small>Workspace setup · 1 of 4 steps</small></article></section><footer className="workspace-footer">ArcDesign AI <span>·</span> Make space for ideas.</footer></div></main></div>;
 }
 
 function App() {
