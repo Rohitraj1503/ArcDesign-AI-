@@ -46,3 +46,21 @@ The production output is generated in the `dist/` folder.
 ## Current status
 
 This repository contains the frontend prototype. The AI generation interaction is currently a UI demo; backend services, authentication, persistent project storage, and real AI integration are not connected yet.
+
+
+## Supabase Authentication setup
+
+The login and signup UI is wired to Supabase Auth. To enable real accounts:
+
+1. Create a project at https://supabase.com/dashboard.
+2. In **Project Settings → API**, copy the Project URL and anon/public key.
+3. In **Vercel → ArcDesign AI → Settings → Environment Variables**, add:
+   - `VITE_SUPABASE_URL` = your Supabase Project URL
+   - `VITE_SUPABASE_ANON_KEY` = your Supabase anon/public key
+4. Add your deployed site URL to **Supabase → Authentication → URL Configuration → Site URL** and add it to Redirect URLs (for example, `https://arc-design-ai-gamma.vercel.app/**`).
+5. In **Supabase → Authentication → Sign In / Providers**, enable Google, GitHub and Apple and add each provider's OAuth credentials and callback URL shown by Supabase.
+6. Redeploy the Vercel project after adding environment variables.
+
+Email/password signup, login and password-reset flows are implemented. Social sign-in buttons call Supabase OAuth when the corresponding provider is enabled. Provider credentials must be configured in Supabase before those options can complete sign-in.
+
+Only use the anon/public key in frontend environment variables. Never put a Supabase service-role key in Vite or Vercel frontend variables.
