@@ -151,31 +151,52 @@ function DesignEditor({project,onBack,onSave}) {
 }
 
 function WorkspaceDashboard({user,onLogout}) {
-  const [active,setActive]=useState('Home');
+  const [active,setActive]=useState('Recents');
+  const [tab,setTab]=useState('Recently viewed');
   const [query,setQuery]=useState('');
+  const [prompt,setPrompt]=useState('');
   const [editorProject,setEditorProject]=useState(null);
   const [notice,setNotice]=useState('');
   const [projects,setProjects]=useState(()=>{
     try{const saved=JSON.parse(localStorage.getItem('arcdesign-projects')||'null');if(saved)return saved;}catch{}
-    return [{id:1,name:'Sneaker Store',type:'Website design',updated:'Edited just now',tone:'project-lime',kind:'WEB'},{id:2,name:'ArcDesign Mobile App',type:'Mobile app',updated:'Edited yesterday',tone:'project-violet',kind:'APP'},{id:3,name:'Studio Portfolio',type:'Brand & portfolio',updated:'Edited 3 days ago',tone:'project-orange',kind:'WEB'}];
+    return [
+      {id:1,name:'Sneaker Store',type:'Website design',updated:'Edited just now',tone:'project-lime',kind:'WEB'},
+      {id:2,name:'Fintech Dashboard UI',type:'Dashboard design',updated:'Edited yesterday',tone:'project-violet',kind:'DESIGN'},
+      {id:3,name:'Climate Risk Engine',type:'Product interface',updated:'Edited 3 days ago',tone:'project-blue',kind:'APP'},
+      {id:4,name:'Studio Portfolio',type:'Brand & portfolio',updated:'Edited last week',tone:'project-orange',kind:'WEB'}
+    ];
   });
   useEffect(()=>{localStorage.setItem('arcdesign-projects',JSON.stringify(projects));},[projects]);
   const displayName=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Creator';
   const initials=displayName.split(/[ ._-]/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
   const visible=projects.filter(p=>p.name.toLowerCase().includes(query.toLowerCase()));
-  const createProject=()=>{const p={id:Date.now(),name:'Untitled project',type:'Website design',updated:'Created just now',tone:'project-lime',kind:'DRAFT'};setProjects(prev=>[p,...prev]);setEditorProject(p);};
+  const createProject=()=>{const p={id:Date.now(),name:'Untitled',type:'Design file',updated:'Created just now',tone:'project-lime',kind:'DESIGN'};setProjects(prev=>[p,...prev]);setEditorProject(p);};
   const saveProject=(updated)=>{setProjects(prev=>prev.map(p=>p.id===updated.id?updated:p));setEditorProject(updated);};
   const handleLogout=async()=>{if(isSupabaseConfigured)await supabase.auth.signOut();onLogout();};
+  const runPrompt=()=>{if(!prompt.trim())return;const p={id:Date.now(),name:prompt.trim().slice(0,34),type:'AI concept · Design file',updated:'Created just now',tone:'project-violet',kind:'AI'};setProjects(prev=>[p,...prev]);setPrompt('');setEditorProject(p);};
   if(editorProject)return <DesignEditor project={editorProject} onBack={()=>setEditorProject(null)} onSave={saveProject}/>;
-  const nav=[['Home',LayoutTemplate],['Your projects',Folder],['Templates',Layers3],['AI Studio',Sparkles],['Shared with you',Users]];
-  return <div className="workspace-shell"><aside className="workspace-sidebar"><div className="workspace-brand"><Logo/></div><button className={active==='Home'?'workspace-nav active':'workspace-nav'} onClick={()=>setActive('Home')}><LayoutTemplate size={18}/> Home</button>{nav.slice(1).map(([label,Icon])=><button key={label} className={active===label?'workspace-nav active':'workspace-nav'} onClick={()=>setActive(label)}><Icon size={18}/> {label}</button>)}<div className="workspace-side-bottom"><button className="workspace-nav" onClick={()=>setNotice('Workspace settings will be available soon.')}><SlidersHorizontal size={18}/> Settings</button><div className="workspace-user"><span className="workspace-avatar">{initials}</span><span><b>{displayName}</b><small>{user?.email}</small></span><button aria-label="Log out" onClick={handleLogout}><ArrowRight size={16}/></button></div></div></aside>
-    <main className="workspace-main"><header className="workspace-topbar"><div className="workspace-breadcrumb">Workspace <span>/</span> {active}</div><div className="workspace-top-actions"><label className="workspace-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..."/></label><button className="workspace-icon-btn" aria-label="Notifications" onClick={()=>setNotice('You are all caught up.')}><Bell size={18}/></button><button className="workspace-avatar" onClick={()=>setNotice(user?.email||'Account')} title="Account">{initials}</button></div></header>
-      <div className="workspace-content"><section className="workspace-welcome"><div><div className="eyebrow"><Sparkles size={13}/> YOUR CREATIVE SPACE</div><h1>{active==='Home'?'Good to have you back,':active}<span>{active==='Home'?' '+displayName.split(' ')[0]:''}.</span></h1><p>What would you like to create today?</p></div><button className="workspace-create" onClick={createProject}><Plus size={18}/> New project</button></section>
-        {notice&&<div className="workspace-notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
-        <section className="workspace-quickstart"><button onClick={createProject}><span className="quick-icon"><Plus/></span><b>Start from scratch</b><small>Begin with a blank canvas</small></button><button onClick={()=>setNotice('Template gallery is planned for the next phase.')}><span className="quick-icon mint"><LayoutTemplate/></span><b>Explore templates</b><small>Start with a ready-made layout</small></button><button onClick={()=>setActive('AI Studio')}><span className="quick-icon violet"><Sparkles/></span><b>Generate with AI</b><small>Turn a prompt into a first draft</small></button></section>
-        <section className="workspace-project-section"><div className="workspace-section-head"><div><h2>{query?'Search results':'Recent projects'}</h2><p>Your latest creative work, all in one place.</p></div><button onClick={()=>setActive('Your projects')}>View all <ArrowRight size={15}/></button></div>
-          {visible.length?<div className="workspace-project-grid">{visible.map(p=><article className="workspace-project-card" key={p.id}><button className={'project-thumbnail '+p.tone} onClick={()=>setEditorProject(p)}><span className="project-kind">{p.kind}</span><div className="project-art"><span/><span/><span/></div><span className="project-open"><ArrowUpRight size={17}/></span></button><div className="project-card-meta"><div><h3>{p.name}</h3><p>{p.type} · {p.updated}</p></div><button aria-label={'Open '+p.name} onClick={()=>setEditorProject(p)}><MoreHorizontal/></button></div></article>)}</div>:<div className="workspace-empty">No projects match “{query}”.</div>}
-        </section><section className="workspace-bottom-grid"><article className="workspace-tip"><div className="eyebrow"><Zap size={13}/> QUICK TIP</div><h3>Great designs start with a clear idea.</h3><p>Describe the audience, goal and feeling you want your design to communicate.</p><button onClick={()=>setActive('AI Studio')}>Try AI Studio <ArrowRight size={15}/></button></article><article className="workspace-plan"><div><span className="plan-spark"><Sparkles size={17}/></span><div><h3>Your creative journey starts here</h3><p>Explore your workspace and build your first project.</p></div></div><div className="workspace-progress"><span/></div><small>Workspace setup · 1 of 4 steps</small></article></section><footer className="workspace-footer">ArcDesign AI <span>·</span> Make space for ideas.</footer></div></main></div>;
+  const nav=[['Recents',Clock3],['Drafts',PenTool],['Community',Users],['All projects',Folder],['Templates',Layers3],['Trash',Square]];
+  return <div className="figma-workspace">
+    <aside className="figma-sidebar">
+      <div className="figma-account"><span className="figma-avatar">{initials||'A'}</span><b>{displayName.split(' ')[0]}'s team</b><span className="figma-free">Free</span><button onClick={()=>setNotice('Notifications are all caught up.')}><Bell size={15}/></button></div>
+      <label className="figma-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search files"/></label>
+      <div className="figma-nav">{nav.map(([label,Icon])=><button key={label} className={active===label?'selected':''} onClick={()=>setActive(label)}><Icon size={16}/>{label}</button>)}</div>
+      <div className="figma-sidebar-bottom"><div className="figma-plan"><b>Make more with ArcDesign</b><small>Explore AI tools and creative features.</small><button onClick={()=>setActive('Templates')}>Explore features <ArrowRight size={13}/></button></div><button className="figma-profile" onClick={handleLogout}><span className="figma-avatar">{initials||'A'}</span><span><b>{displayName}</b><small>Sign out</small></span><ArrowRight size={15}/></button></div>
+    </aside>
+    <main className="figma-main">
+      <header className="figma-topbar"><div className="figma-mobile-brand"><Logo/></div><div className="figma-product-tabs"><button className="active"><LayoutTemplate size={14}/> Design</button><button onClick={()=>setNotice('Whiteboarding is coming soon.')}><Layers3 size={14}/> FigJam</button><button onClick={()=>setNotice('Presentation tools are coming soon.')}><Monitor size={14}/> Slides</button><button onClick={()=>setActive('AI Studio')}><Sparkles size={14}/> AI Studio</button></div><div className="figma-top-right"><button className="figma-help" onClick={()=>setNotice('Help center is coming soon.')}>Help</button><button className="figma-avatar">{initials||'A'}</button></div></header>
+      <div className="figma-content">
+        <div className="figma-heading-row"><div><div className="eyebrow"><Sparkles size={13}/> YOUR CREATIVE WORKSPACE</div><h1>{active==='Recents'?'Good ideas start here.':active}</h1><p>Everything you create, organized in one creative space.</p></div><button className="figma-new-file" onClick={createProject}><Plus size={17}/> New design file</button></div>
+        <section className="figma-ai-box"><div className="figma-ai-title"><Sparkles size={16}/><b>Describe your idea and make it come to life</b><span>AI</span></div><div className="figma-ai-input"><input value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&runPrompt()} placeholder="Describe a website, app screen, dashboard or anything you imagine..."/><button onClick={runPrompt} disabled={!prompt.trim()}>Generate <ArrowRight size={15}/></button></div><small>Start with a prompt. Refine every detail in the editor.</small></section>
+        {notice&&<div className="figma-notice">{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
+        <div className="figma-files-toolbar"><div className="figma-file-tabs">{['Recently viewed','Shared with you','Shared by you'].map(t=><button className={tab===t?'active':''} key={t} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="figma-file-controls"><span>Personal workspace</span><button onClick={()=>setQuery('')}><SlidersHorizontal size={15}/> Filter</button></div></div>
+        <section className="figma-recent-section"><div className="figma-section-title"><div><h2>{query?'Search results':tab}</h2><p>{visible.length} {visible.length===1?'file':'files'} in your workspace</p></div><button onClick={createProject}><Plus size={15}/> Create new</button></div>
+          {visible.length?<div className="figma-file-grid">{visible.map((p,index)=><article className="figma-file-card" key={p.id}><button className={'figma-file-preview '+p.tone} onClick={()=>setEditorProject(p)}><span className="figma-file-type">{p.kind}</span><div className="figma-mini-art"><div className="mini-window"><i/><i/><i/><b>{p.name}</b><span/><span/><em/></div><div className="mini-orb"/></div><span className="figma-open-file"><ArrowUpRight size={16}/></span></button><div className="figma-file-meta"><span className="figma-file-icon"><LayoutTemplate size={14}/></span><div><b>{p.name}</b><small>{p.type} · {p.updated}</small></div><button onClick={()=>setEditorProject(p)} aria-label={'Open '+p.name}><MoreHorizontal size={17}/></button></div></article>)}</div>:<div className="figma-empty"><Folder size={25}/><b>No files found</b><span>Create a new design or try another search.</span><button onClick={createProject}>Create a design <ArrowRight size={14}/></button></div>}
+        </section>
+        <footer className="figma-footer">ArcDesign AI <span>·</span> Your ideas deserve a canvas.</footer>
+      </div>
+    </main>
+  </div>;
 }
 
 function App() {
