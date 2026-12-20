@@ -130,22 +130,50 @@ function AuthScreen({mode,onMode,onClose,onAuthenticated}) {
 
 
 function DesignEditor({project,onBack,onSave}) {
-  const [name,setName]=useState(project.name);
-  const [title,setTitle]=useState(project.title||'Make something\nremarkable.');
+  const [name,setName]=useState(project.name||'Untitled canvas');
+  const [title,setTitle]=useState(project.title||'Make something\\nremarkable.');
   const [subtitle,setSubtitle]=useState(project.subtitle||'A little space for your next big idea.');
   const [background,setBackground]=useState(project.background||'#101b14');
   const [accent,setAccent]=useState(project.accent||'#b4ff45');
-  const [elements,setElements]=useState(project.elements||[{id:1,type:'shape',label:'Accent shape'}]);
+  const [elements,setElements]=useState(project.elements||[]);
   const [selected,setSelected]=useState('title');
   const [saved,setSaved]=useState(false);
+  const [drag,setDrag]=useState(null);
+  const selectedElement=elements.find(el=>String(el.id)===selected);
+  const updateElement=(id,patch)=>setElements(items=>items.map(el=>el.id===id?{...el,...patch}:el));
   const save=()=>{onSave({...project,name,title,subtitle,background,accent,elements,updated:'Saved just now'});setSaved(true);window.setTimeout(()=>setSaved(false),1800)};
-  const add=(type)=>{const id=Date.now();setElements(v=>[...v,{id,type,label:type==='text'?'New text':type==='circle'?'Circle':'Rectangle'}]);setSelected(String(id))};
+  const add=(type)=>{
+    const id=Date.now();
+    const el={id,type,label:type==='text'?'New text':type==='circle'?'Circle':'Rectangle',text:type==='text'?'Double-click to edit': '',x:62,y:55,width:type==='text'?28:22,height:type==='circle'?22:18,color:accent};
+    setElements(v=>[...v,el]);setSelected(String(id));
+  };
+  const startDrag=(event,el)=>{
+    event.preventDefault();event.stopPropagation();setSelected(String(el.id));
+    const rect=event.currentTarget.parentElement.getBoundingClientRect();
+    setDrag({id:el.id,startX:event.clientX,startY:event.clientY,originX:el.x,originY:el.y,rect});
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const moveDrag=(event)=>{
+    if(!drag)return;
+    const dx=(event.clientX-drag.startX)/drag.rect.width*100;
+    const dy=(event.clientY-drag.startY)/drag.rect.height*100;
+    updateElement(drag.id,{x:Math.max(0,Math.min(94,drag.originX+dx)),y:Math.max(0,Math.min(90,drag.originY+dy))});
+  };
+  const stopDrag=()=>setDrag(null);
   return <div className="editor-shell">
     <header className="editor-topbar"><button className="editor-back" onClick={onBack}>← <span>Back to workspace</span></button><div className="editor-docname"><span className="editor-live-dot"/> <input aria-label="Project name" value={name} onChange={e=>setName(e.target.value)}/></div><div className="editor-actions"><span className="editor-saved">{saved?'Saved':'Draft'}</span><button className="editor-save" onClick={save}><Download size={15}/> Save</button></div></header>
     <div className="editor-layout">
       <aside className="editor-tools"><div className="editor-tools-label">INSERT</div><button onClick={()=>add('text')}><Type/> Text</button><button onClick={()=>add('shape')}><Square/> Rectangle</button><button onClick={()=>add('circle')}><Circle/> Circle</button><div className="editor-tools-label editor-layers-label">LAYERS</div><button className={selected==='title'?'chosen':''} onClick={()=>setSelected('title')}><Type/> Heading</button><button className={selected==='subtitle'?'chosen':''} onClick={()=>setSelected('subtitle')}><Type/> Body text</button>{elements.map(el=><button key={el.id} className={selected===String(el.id)?'chosen':''} onClick={()=>setSelected(String(el.id))}>{el.type==='circle'?<Circle/>:el.type==='text'?<Type/>:<Square/>}{el.label}</button>)}</aside>
-      <main className="editor-stage"><div className="editor-stage-head"><span>Page 1 <small>·</small> 1440 × 900</span><span>100%</span></div><div className="editor-canvas-wrap"><div className="editor-canvas" style={{background}} onClick={()=>setSelected('canvas')}><div className="editor-canvas-kicker" style={{color:accent}}>ARC / CREATIVE STUDIO</div><div className="editor-canvas-copy"><h1 style={{color:'#f2f7f1'}}>{title.split('\n').map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{line}</React.Fragment>)}</h1><p style={{color:'#aab9ad'}}>{subtitle}</p><button style={{background:accent}}>Explore concept <ArrowRight size={15}/></button></div><div className="editor-art-shape" style={{background:accent}}/><div className="editor-art-orbit"/></div></div><div className="editor-hint">Select an element from Layers to edit its content and styling.</div></main>
-      <aside className="editor-inspector"><div className="editor-inspector-head">Design properties</div>{selected==='title'?<><label>HEADING TEXT</label><textarea value={title} onChange={e=>setTitle(e.target.value)} rows={3}/></>:selected==='subtitle'?<><label>BODY TEXT</label><textarea value={subtitle} onChange={e=>setSubtitle(e.target.value)} rows={3}/></>:<><label>SELECTED LAYER</label><p className="editor-layer-note">{elements.find(el=>String(el.id)===selected)?.label||'Canvas'}</p></>}<label>CANVAS BACKGROUND</label><div className="editor-color-row"><input type="color" value={background} onChange={e=>setBackground(e.target.value)}/><span>{background}</span></div><label>ACCENT COLOR</label><div className="editor-color-row"><input type="color" value={accent} onChange={e=>setAccent(e.target.value)}/><span>{accent}</span></div><div className="editor-inspector-note"><Sparkles size={15}/> More editing controls, assets and export formats are coming in upcoming phases.</div></aside>
+      <main className="editor-stage"><div className="editor-stage-head"><span>Page 1 <small>·</small> 1440 × 900</span><span>100%</span></div><div className="editor-canvas-wrap"><div className="editor-canvas" style={{background}} onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onClick={()=>setSelected('canvas')}>
+        <div className={'editor-canvas-kicker '+(selected==='kicker'?'element-selected':'')} style={{color:accent}} onClick={e=>{e.stopPropagation();setSelected('kicker')}}>ARC / CREATIVE STUDIO</div>
+        <div className="editor-canvas-copy"><h1 className={selected==='title'?'element-selected':''} onClick={e=>{e.stopPropagation();setSelected('title')}} style={{color:'#f2f7f1'}}>{title.split('\\n').map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{line}</React.Fragment>)}</h1><p className={selected==='subtitle'?'element-selected':''} onClick={e=>{e.stopPropagation();setSelected('subtitle')}} style={{color:'#aab9ad'}}>{subtitle}</p><button style={{background:accent}} onClick={e=>{e.stopPropagation();setSelected('button')}}>Explore concept <ArrowRight size={15}/></button></div>
+        <div className="editor-art-shape" style={{background:accent}} onClick={e=>{e.stopPropagation();setSelected('art')}}/><div className="editor-art-orbit"/>
+        {elements.map(el=><div key={el.id} className={'editor-user-element '+(selected===String(el.id)?'element-selected':'')} onPointerDown={e=>startDrag(e,el)} onClick={e=>{e.stopPropagation();setSelected(String(el.id))}} style={{left:el.x+'%',top:el.y+'%',width:el.width+'%',height:el.height+'%',background:el.type==='text'?'transparent':el.color,borderRadius:el.type==='circle'?'50%':'8px',color:el.color||accent,border:el.type==='text'?'1px dashed currentColor':'none'}}>{el.type==='text'?el.text:''}</div>)}
+      </div></div><div className="editor-hint">Tap a canvas element or layer to edit it. Drag added shapes to reposition them.</div></main>
+      <aside className="editor-inspector"><div className="editor-inspector-head">Design properties</div>
+        {selected==='title'?<><label>HEADING TEXT</label><textarea value={title} onChange={e=>setTitle(e.target.value)} rows={3}/></>:selected==='subtitle'?<><label>BODY TEXT</label><textarea value={subtitle} onChange={e=>setSubtitle(e.target.value)} rows={3}/></>:selectedElement?<><label>LAYER NAME</label><input className="editor-property-input" value={selectedElement.label} onChange={e=>updateElement(selectedElement.id,{label:e.target.value})}/>{selectedElement.type==='text'&&<><label>TEXT CONTENT</label><textarea value={selectedElement.text} onChange={e=>updateElement(selectedElement.id,{text:e.target.value})} rows={3}/></>}<label>POSITION X / Y</label><div className="editor-position-row"><input type="number" min="0" max="94" value={Math.round(selectedElement.x)} onChange={e=>updateElement(selectedElement.id,{x:Number(e.target.value)})}/><input type="number" min="0" max="90" value={Math.round(selectedElement.y)} onChange={e=>updateElement(selectedElement.id,{y:Number(e.target.value)})}/></div><label>SIZE</label><div className="editor-position-row"><input type="number" min="5" max="90" value={selectedElement.width} onChange={e=>updateElement(selectedElement.id,{width:Number(e.target.value)})}/><input type="number" min="5" max="90" value={selectedElement.height} onChange={e=>updateElement(selectedElement.id,{height:Number(e.target.value)})}/></div><label>ELEMENT COLOR</label><div className="editor-color-row"><input type="color" value={selectedElement.color||accent} onChange={e=>updateElement(selectedElement.id,{color:e.target.value})}/><span>{selectedElement.color||accent}</span></div><button className="editor-delete-layer" onClick={()=>{setElements(items=>items.filter(el=>el.id!==selectedElement.id));setSelected('title')}}>Delete selected layer</button></>:<p className="editor-layer-note">Select a heading, paragraph, button or layer to edit its properties.</p>}
+        <label>CANVAS BACKGROUND</label><div className="editor-color-row"><input type="color" value={background} onChange={e=>setBackground(e.target.value)}/><span>{background}</span></div><label>ACCENT COLOR</label><div className="editor-color-row"><input type="color" value={accent} onChange={e=>setAccent(e.target.value)}/><span>{accent}</span></div><div className="editor-inspector-note"><Sparkles size={15}/> Select objects, edit text and colors, move and resize inserted layers.</div>
+      </aside>
     </div>
   </div>;
 }
