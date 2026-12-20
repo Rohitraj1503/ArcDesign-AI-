@@ -253,3 +253,29 @@
  .editor-user-element{font-size:10px}
  .editor-position-row input{font-size:12px}
 }
+
+/* Workspace destination pages */
+.arc-command-view{padding-top:38px;min-height:62vh}
+.arc-command-view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:28px}
+.arc-command-view-head>div>span,.arc-brandkit-card>div>span{font-size:9px;letter-spacing:2px;color:#82988a;font-weight:700}
+.arc-command-view-head h1{font-size:clamp(28px,4vw,46px);line-height:1.05;letter-spacing:-1.8px;margin:12px 0 9px;color:#eff7ef}
+.arc-command-view-head p{color:#87988c;font-size:13px;margin:0}
+.arc-command-view-head>button,.arc-shared-empty button{display:flex;align-items:center;gap:8px;background:#b4ff45;color:#0b150d;border:0;border-radius:9px;padding:12px 16px;font-size:11px;font-weight:750;cursor:pointer}
+.arc-inspiration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.arc-inspiration-card{position:relative;display:flex;flex-direction:column;text-align:left;min-height:230px;padding:18px;border:1px solid rgba(170,220,180,.12);border-radius:15px;background:#101a13;color:#eff7ef;cursor:pointer;overflow:hidden}
+.arc-inspiration-card>span:first-child{font-size:9px;letter-spacing:1.5px;color:#a3b4a7}
+.arc-inspiration-art{height:110px;margin:10px 0;position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 70% 50%,rgba(180,255,69,.2),transparent 55%),#142219}
+.arc-inspiration-art i{position:absolute;width:62px;height:62px;border:1px solid rgba(180,255,69,.5);border-radius:18px;left:42%;top:22%;transform:rotate(25deg)}
+.arc-inspiration-art i:nth-child(2){transform:rotate(55deg);border-color:rgba(180,255,69,.25);left:46%;top:17%}
+.arc-inspiration-art i:nth-child(3){width:35px;height:35px;background:#b4ff45;border:0;border-radius:10px;left:49%;top:35%}
+.arc-inspiration-card>b{font-size:15px;margin:2px 0 5px}
+.arc-inspiration-card>small{color:#91a195;font-size:11px}
+.arc-inspiration-action{display:flex;align-items:center;gap:6px;color:#b4ff45;font-size:10px;margin-top:14px}
+.arc-brandkit-card{max-width:650px;padding:24px;border:1px solid rgba(170,220,180,.14);border-radius:16px;background:linear-gradient(135deg,#14251a,#0e1711)}
+.arc-brandkit-card h2{font-size:23px;margin:12px 0 5px}.arc-brandkit-card p,.arc-brandkit-card>small{font-size:11px;color:#91a195}
+.arc-brand-swatches{display:flex;gap:10px;margin:24px 0 13px}
+.arc-brand-swatches button{width:48px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+.arc-shared-empty{min-height:310px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px dashed rgba(170,220,180,.2);border-radius:16px;background:rgba(17,28,20,.45);padding:25px}
+.arc-shared-empty>div{width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:rgba(180,255,69,.1);color:#b4ff45}
+.arc-shared-empty h2{font-size:20px;margin:18px 0 7px}.arc-shared-empty p{max-width:390px;color:#91a195;font-size:12px;line-height:1.7;margin:0 0 18px}
+@media(max-width:650px){.arc-command-view{padding-top:24px}.arc-command-view-head{align-items:flex-start;flex-direction:column}.arc-inspiration-grid{grid-template-columns:1fr}.arc-inspiration-card{min-height:210px}.arc-brand-swatches button{width:40px;height:40px}}
