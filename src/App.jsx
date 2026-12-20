@@ -62,6 +62,10 @@ function App() {
   useEffect(()=>{const move=e=>setCursor({x:(e.clientX/window.innerWidth-.5)*12,y:(e.clientY/window.innerHeight-.5)*12});window.addEventListener('mousemove',move);return()=>window.removeEventListener('mousemove',move)},[]);
   useEffect(()=>{
     let revealTimer, exitTimer;
+    // Play the branded intro automatically whenever the website is opened.
+    setQuickTransition(false);
+    setPageTransition(true);
+    const introTimer=window.setTimeout(()=>setPageTransition(false),1550);
     const navigate=e=>{
       const link=e.target.closest('a[href^="#"]');
       if(!link) return;
@@ -82,7 +86,7 @@ function App() {
       exitTimer=window.setTimeout(()=>setPageTransition(false),quick?690:1050);
     };
     document.addEventListener('click',navigate);
-    return ()=>{document.removeEventListener('click',navigate);window.clearTimeout(revealTimer);window.clearTimeout(exitTimer)};
+    return ()=>{document.removeEventListener('click',navigate);window.clearTimeout(revealTimer);window.clearTimeout(exitTimer);window.clearTimeout(introTimer)};
   },[]);
   return <div className="app-shell" id="home"><div className="noise"/><div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <AnimatePresence>
