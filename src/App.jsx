@@ -127,6 +127,48 @@ function AuthScreen({mode,onMode,onClose,onAuthenticated}) {
   </motion.div>;
 }
 
+
+function WorkspaceDashboard({user,onLogout}) {
+  const [active,setActive]=useState('Home');
+  const [query,setQuery]=useState('');
+  const [projects,setProjects]=useState([
+    {id:1,name:'Sneaker Store',type:'Website design',updated:'Edited just now',tone:'project-lime',kind:'WEB'},
+    {id:2,name:'ArcDesign Mobile App',type:'Mobile app',updated:'Edited yesterday',tone:'project-violet',kind:'APP'},
+    {id:3,name:'Studio Portfolio',type:'Brand & portfolio',updated:'Edited 3 days ago',tone:'project-orange',kind:'WEB'},
+  ]);
+  const [notice,setNotice]=useState('');
+  const displayName=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Creator';
+  const initials=displayName.split(/[ ._-]/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+  const visible=projects.filter(p=>p.name.toLowerCase().includes(query.toLowerCase()));
+  const createProject=()=>{
+    const id=Date.now();
+    setProjects(prev=>[{id,name:'Untitled project',type:'New design',updated:'Created just now',tone:'project-lime',kind:'DRAFT'},...prev]);
+    setNotice('New project created. The design editor will be connected in the next phase.');
+  };
+  const nav=[['Home',LayoutTemplate],['Your projects',Folder],['Templates',Layers3],['AI Studio',Sparkles],['Shared with you',Users]];
+  return <div className="workspace-shell">
+    <aside className="workspace-sidebar">
+      <div className="workspace-brand"><Logo/></div>
+      <button className={active==='Home'?'workspace-nav active':'workspace-nav'} onClick={()=>setActive('Home')}><LayoutTemplate size={18}/> Home</button>
+      {nav.slice(1).map(([label,Icon])=><button key={label} className={active===label?'workspace-nav active':'workspace-nav'} onClick={()=>setActive(label)}><Icon size={18}/> {label}</button>)}
+      <div className="workspace-side-bottom"><button className="workspace-nav" onClick={()=>setNotice('Workspace settings will be available soon.')}><SlidersHorizontal size={18}/> Settings</button><div className="workspace-user"><span className="workspace-avatar">{initials}</span><span><b>{displayName}</b><small>{user?.email}</small></span><button aria-label="Log out" onClick={onLogout}><ArrowRight size={16}/></button></div></div>
+    </aside>
+    <main className="workspace-main">
+      <header className="workspace-topbar"><div className="workspace-breadcrumb">Workspace <span>/</span> {active}</div><div className="workspace-top-actions"><label className="workspace-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..."/></label><button className="workspace-icon-btn" aria-label="Notifications" onClick={()=>setNotice('You are all caught up.')}><Bell size={18}/></button><button className="workspace-avatar" onClick={()=>setNotice(user?.email||'Account')} title="Account">{initials}</button></div></header>
+      <div className="workspace-content">
+        <section className="workspace-welcome"><div><div className="eyebrow"><Sparkles size={13}/> YOUR CREATIVE SPACE</div><h1>{active==='Home'?'Good to have you back,':active}<span>{active==='Home'?' '+displayName.split(' ')[0]:''}.</span></h1><p>What would you like to create today?</p></div><button className="workspace-create" onClick={createProject}><Plus size={18}/> New project</button></section>
+        {notice&&<div className="workspace-notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+        <section className="workspace-quickstart"><button onClick={createProject}><span className="quick-icon"><Plus/></span><b>Start from scratch</b><small>Begin with a blank canvas</small></button><button onClick={()=>setNotice('Template gallery is coming soon.')}><span className="quick-icon mint"><LayoutTemplate/></span><b>Explore templates</b><small>Start with a ready-made layout</small></button><button onClick={()=>setActive('AI Studio')}><span className="quick-icon violet"><Sparkles/></span><b>Generate with AI</b><small>Turn a prompt into a first draft</small></button></section>
+        <section className="workspace-project-section"><div className="workspace-section-head"><div><h2>{query?'Search results':'Recent projects'}</h2><p>Your latest creative work, all in one place.</p></div><button onClick={()=>setActive('Your projects')}>View all <ArrowRight size={15}/></button></div>
+          {visible.length?<div className="workspace-project-grid">{visible.map((p,i)=><article className="workspace-project-card" key={p.id}><button className={'project-thumbnail '+p.tone} onClick={()=>setNotice(p.name+' — editor integration is coming next.')}><span className="project-kind">{p.kind}</span><div className="project-art"><span/><span/><span/></div><span className="project-open"><ArrowUpRight size={17}/></span></button><div className="project-card-meta"><div><h3>{p.name}</h3><p>{p.type} · {p.updated}</p></div><button aria-label={'More options for '+p.name} onClick={()=>setNotice('Project actions for '+p.name+' will be available soon.')}><MoreHorizontal/></button></div></article>)}</div>:<div className="workspace-empty">No projects match “{query}”.</div>}
+        </section>
+        <section className="workspace-bottom-grid"><article className="workspace-tip"><div className="eyebrow"><Zap size={13}/> QUICK TIP</div><h3>Great designs start with a clear idea.</h3><p>Describe the audience, goal and feeling you want your design to communicate.</p><button onClick={()=>setActive('AI Studio')}>Try AI Studio <ArrowRight size={15}/></button></article><article className="workspace-plan"><div><span className="plan-spark"><Sparkles size={17}/></span><div><h3>Your creative journey starts here</h3><p>Explore your workspace and build your first project.</p></div></div><div className="workspace-progress"><span/></div><small>Workspace setup · 1 of 4 steps</small></article></section>
+        <footer className="workspace-footer">ArcDesign AI <span>·</span> Make space for ideas.</footer>
+      </div>
+    </main>
+  </div>;
+}
+
 function App() {
   const heroRef=useRef(null); const [cursor,setCursor]=useState({x:0,y:0}); const [yearly,setYearly]=useState(false); const [authOpen,setAuthOpen]=useState(false); const [authMode,setAuthMode]=useState('signup'); const [authUser,setAuthUser]=useState(null);
   const [pageTransition,setPageTransition]=useState(false); const [quickTransition,setQuickTransition]=useState(false); const transitionCount=useRef(0);
@@ -166,6 +208,8 @@ function App() {
     document.addEventListener('click',navigate);
     return ()=>{document.removeEventListener('click',navigate);window.clearTimeout(revealTimer);window.clearTimeout(exitTimer);window.clearTimeout(introTimer)};
   },[]);
+  const handleLogout=async()=>{if(isSupabaseConfigured)await supabase.auth.signOut();setAuthUser(null);setAuthOpen(false);};
+  if(authUser)return <WorkspaceDashboard user={authUser} onLogout={handleLogout}/>;
   return <div className="app-shell" id="home"><div className="noise"/><div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <AnimatePresence>
       {pageTransition&&<motion.div className={`page-transition ${quickTransition?'is-quick':''}`} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,transition:{duration:.28}}}>
