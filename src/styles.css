@@ -26,3 +26,22 @@
 @keyframes transitionOrbit{to{transform:rotate(360deg)}}
 .page-transition.is-quick .transition-core{width:66px;height:66px;border-radius:20px}
 @media(prefers-reduced-motion:reduce){.page-transition:before,.page-transition:after{animation:none}}
+
+/* ArcDesign AI authentication experience */
+.auth-trigger{cursor:pointer}
+.auth-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:rgba(0,5,3,.78);backdrop-filter:blur(18px);overflow-y:auto}
+.auth-panel{position:relative;width:min(100%,460px);max-height:calc(100dvh - 44px);overflow-y:auto;padding:34px;border:1px solid rgba(167,255,53,.2);border-radius:22px;background:radial-gradient(ellipse at 50% 0%,rgba(68,239,155,.12),transparent 42%),linear-gradient(145deg,#101a13,#070c09 72%);box-shadow:0 30px 110px #000b,0 0 70px rgba(87,255,119,.08)}
+.auth-close{position:absolute;top:17px;right:17px;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:#ffffff08;color:#b7c7bc;cursor:pointer}
+.auth-brand{display:flex;align-items:center;justify-content:center;gap:10px;font-family:'Space Grotesk';font-size:18px;font-weight:700}.auth-brand b{color:var(--lime)}
+.auth-heading{text-align:center;margin:27px 0 20px}.auth-heading .eyebrow{justify-content:center}.auth-heading h2{font-family:'Space Grotesk';font-size:31px;letter-spacing:-1.3px;margin:13px 0 7px}.auth-heading h2 span{color:var(--lime)}.auth-heading p{font-size:12px;color:#91a096;margin:0}
+.auth-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;margin-bottom:17px;border:1px solid var(--line);border-radius:10px;background:#050a07}.auth-switch button{padding:10px;border:0;border-radius:7px;background:transparent;color:#8c9c91;font-size:12px;cursor:pointer}.auth-switch button.active{background:#18271b;color:var(--lime);font-weight:700;box-shadow:inset 0 0 0 1px #a7ff352b}
+.auth-socials{display:grid;gap:9px}.auth-socials button{height:44px;display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid rgba(195,230,201,.15);border-radius:9px;background:#ffffff06;color:#e8f1e9;font-size:12px;font-weight:600;cursor:pointer;transition:.2s}.auth-socials button:hover{border-color:#a7ff3580;background:#a7ff350c;transform:translateY(-1px)}
+.google-g{font-size:17px;font-weight:800;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);background-clip:text;color:transparent}.apple-mark{font-size:19px;line-height:1;color:#f4f7f4}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:20px 0;color:#718178}.auth-divider span{height:1px;flex:1;background:var(--line)}.auth-divider small{font-size:8px;letter-spacing:1.1px;white-space:nowrap}
+.auth-form{display:grid;gap:13px}.auth-form label{display:grid;gap:7px;color:#c0cec3;font-size:10px;font-weight:600}.auth-form input{width:100%;height:43px;padding:0 12px;border:1px solid rgba(195,230,201,.16);border-radius:8px;outline:none;background:#050a07;color:#edf6ef;font-size:12px}.auth-form input:focus{border-color:#a7ff35a6;box-shadow:0 0 0 3px #a7ff3514}.auth-form input::placeholder{color:#637268}
+.forgot-link{justify-self:end;border:0;background:none;color:var(--lime);font-size:10px;cursor:pointer;margin-top:-5px}
+.auth-submit{height:45px;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:9px;background:linear-gradient(100deg,#b5ff43,#4aee9b);color:#071009;font-size:12px;font-weight:800;cursor:pointer;margin-top:3px}
+.auth-notice{margin-top:12px;padding:10px 12px;border:1px solid #a7ff3538;border-radius:8px;background:#a7ff350c;color:#c8e9c9;font-size:10px;line-height:1.5}
+.auth-terms{text-align:center;color:#738278;font-size:9px;line-height:1.6;margin:17px 0 12px}.auth-terms a{color:#b5d4bb;text-decoration:underline}
+.auth-foot{text-align:center;border-top:1px solid var(--line);padding-top:15px;color:#8e9e93;font-size:10px}.auth-foot button{border:0;background:none;color:var(--lime);font-size:10px;font-weight:700;cursor:pointer}
+@media(max-width:520px){.auth-overlay{padding:12px;align-items:center}.auth-panel{padding:27px 20px;border-radius:17px;max-height:calc(100dvh - 24px)}.auth-heading h2{font-size:27px}.auth-brand{font-size:16px}}
