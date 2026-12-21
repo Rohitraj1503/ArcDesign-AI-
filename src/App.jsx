@@ -294,6 +294,8 @@ function ArcAIStudio({onBack,onGenerate}) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [target,setTarget]=useState('desktop');
+  const [referenceImage,setReferenceImage]=useState(null);
+  const [referencePreview,setReferencePreview]=useState('');
   const [messages,setMessages]=useState([{role:'assistant',text:'Describe the website, app or dashboard you want to create. I’ll turn your prompt into an editable first design.'}]);
   const examples=['A premium skincare ecommerce homepage with soft beige colors','A dark SaaS analytics dashboard with charts and KPI cards','A travel booking mobile app with destination cards'];
   const send=async()=>{
@@ -306,7 +308,7 @@ function ArcAIStudio({onBack,onGenerate}) {
       if(!isSupabaseConfigured)throw new Error('Supabase is not configured. Add your VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel.');
       const {data:{session}}=await supabase.auth.getSession();
       if(!session)throw new Error('Please log in again before generating a design.');
-      const {data,error:fnError}=await supabase.functions.invoke('generate-design',{body:{prompt:value,viewport:target}});
+      const {data,error:fnError}=await supabase.functions.invoke('generate-design',{body:{prompt:value,viewport:target,referenceImage}});
       if(fnError)throw fnError;
       if(!data?.design)throw new Error(data?.error||'The AI returned an empty design. Please try a more detailed prompt.');
       const design=data.design;
@@ -324,7 +326,7 @@ function ArcAIStudio({onBack,onGenerate}) {
     <div className="arc-ai-body">
       <aside className="arc-ai-chat"><div className="arc-ai-chat-head"><span className="arc-ai-mark"><Sparkles size={17}/></span><div><b>ArcDesign AI</b><small>Prompt to editable design</small></div><button onClick={()=>{setMessages([{role:'assistant',text:'Start with a description. What should we create?'}]);setError('')}}><Plus size={16}/></button></div>
         <div className="arc-ai-thread">{messages.map((m,i)=><div className={'arc-ai-message '+m.role} key={i}><span>{m.role==='assistant'?'ARC AI':'YOU'}</span><p>{m.text}</p></div>)}</div>
-        <div className="arc-ai-composer"><textarea value={prompt} maxLength={1800} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())} placeholder="Describe your website, app or dashboard…"/><div><small>{prompt.length}/1800 · Shift + Enter for a new line</small><button disabled={!prompt.trim()||busy} onClick={send}>{busy?<span className="spinner"/>:<ArrowUpRight size={16}/>}</button></div>{error&&<p className="arc-ai-error">{error}</p>}</div>
+        <div className="arc-ai-composer"><textarea value={prompt} maxLength={1800} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())} placeholder="Describe your website, app or dashboard…"/><div><small>{prompt.length}/1800 · Shift + Enter for a new line</small><label className="arc-reference-upload">{referencePreview?'Replace reference':'Add screenshot / reference'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){setError('Reference image must be under 5 MB.');return;}const reader=new FileReader();reader.onload=()=>{const raw=String(reader.result||'');const [meta,data]=raw.split(',');setReferenceImage({mimeType:meta.match(/data:(.*?);base64/)?.[1]||file.type,data});setReferencePreview(raw);};reader.readAsDataURL(file);}}/></label><button disabled={!prompt.trim()||busy} onClick={send}>{busy?<span className="spinner"/>:<ArrowUpRight size={16}/>}</button></div>{referencePreview&&<div className="arc-reference-preview"><img src={referencePreview} alt="Design reference"/><button onClick={()=>{setReferenceImage(null);setReferencePreview('')}}>Remove reference</button></div>}{error&&<p className="arc-ai-error">{error}</p>}</div>
       </aside>
       <main className="arc-ai-preview-area"><div className="arc-ai-preview-toolbar"><div><span>START WITH A PROMPT</span><b>Your next idea starts here</b></div><div className="arc-ai-target"><button className={target==="desktop"?"active":""} onClick={()=>setTarget("desktop")}><Monitor size={14}/> Web</button><button className={target==="mobile"?"active":""} onClick={()=>setTarget("mobile")}><Smartphone size={14}/> Mobile</button></div></div>
         <div className="arc-ai-canvas"><div className="arc-ai-empty-state"><span><WandSparkles size={27}/></span><h2>What should we create?</h2><p>Describe the product, layout, colors and style. Gemini will generate a structured design that opens in your editable canvas.</p><div className="arc-ai-example-list">{examples.map(x=><button key={x} onClick={()=>setPrompt(x)}>{x}<ArrowUpRight size={13}/></button>)}</div>{busy&&<div className="arc-ai-generating"><span className="spinner"/> Building your design with Gemini…</div>}</div></div>
