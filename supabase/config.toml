@@ -1,0 +1,4 @@
+project_id = "jpxiacvsbajjxsqczwnk"
+
+[functions.generate-design]
+verify_jwt = true
