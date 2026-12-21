@@ -115,7 +115,7 @@ drop policy if exists "ArcDesign members can receive realtime" on realtime.messa
 create policy "ArcDesign members can receive realtime" on realtime.messages
 for select to authenticated using (
   extension='broadcast' and realtime.topic() like 'arcdesign-project-%'
-  and public.arcdesign_is_project_member(substr(realtime.topic(),17))
+  and public.arcdesign_is_project_member(substr(realtime.topic(),19))
 );
 drop policy if exists "ArcDesign editors can broadcast realtime" on realtime.messages;
 create policy "ArcDesign editors can broadcast realtime" on realtime.messages
