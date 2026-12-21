@@ -1,0 +1,26 @@
+create table if not exists public.arcdesign_public_shares (
+  token text primary key check (length(token) between 24 and 96),
+  project_id text not null,
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null default 'Shared design',
+  project_data jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists arcdesign_public_shares_owner_idx on public.arcdesign_public_shares(owner_id, created_at desc);
+alter table public.arcdesign_public_shares enable row level security;
+
+drop policy if exists "Public can view shared ArcDesign previews" on public.arcdesign_public_shares;
+create policy "Public can view shared ArcDesign previews" on public.arcdesign_public_shares
+  for select using (true);
+
+drop policy if exists "Owners can create ArcDesign shares" on public.arcdesign_public_shares;
+create policy "Owners can create ArcDesign shares" on public.arcdesign_public_shares
+  for insert with check (auth.uid() = owner_id);
+
+drop policy if exists "Owners can revoke ArcDesign shares" on public.arcdesign_public_shares;
+create policy "Owners can revoke ArcDesign shares" on public.arcdesign_public_shares
+  for delete using (auth.uid() = owner_id);
+
+grant select on public.arcdesign_public_shares to anon, authenticated;
+grant insert, delete on public.arcdesign_public_shares to authenticated;
