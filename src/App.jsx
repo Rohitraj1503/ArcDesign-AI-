@@ -184,20 +184,45 @@ function DesignEditor({project,onBack,onSave}) {
   </div>;
 }
 
-function ArcAIStudio({onBack}) {
+function ArcAIStudio({onBack,onGenerate}) {
   const [prompt,setPrompt]=useState('');
-  const [messages,setMessages]=useState([{role:'assistant',text:'Hi! I’m your ArcDesign creative partner. Tell me what you want to make, or ask me to refine the current concept.'}]);
-  const send=()=>{if(!prompt.trim())return;const value=prompt.trim();setMessages(m=>[...m,{role:'user',text:value},{role:'assistant',text:'I’ve added that direction to this concept brief. This preview is currently a visual prototype; live AI design generation will be connected in a later phase.'}]);setPrompt('');};
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [messages,setMessages]=useState([{role:'assistant',text:'Describe the website, app or dashboard you want to create. I’ll turn your prompt into an editable first design.'}]);
+  const examples=['A premium skincare ecommerce homepage with soft beige colors','A dark SaaS analytics dashboard with charts and KPI cards','A travel booking mobile app with destination cards'];
+  const send=async()=>{
+    const value=prompt.trim();
+    if(!value||busy)return;
+    setBusy(true);setError('');
+    setMessages(m=>[...m,{role:'user',text:value},{role:'assistant',text:'Designing your first canvas…'}]);
+    setPrompt('');
+    try{
+      if(!isSupabaseConfigured)throw new Error('Supabase is not configured. Add your VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel.');
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session)throw new Error('Please log in again before generating a design.');
+      const {data,error:fnError}=await supabase.functions.invoke('generate-design',{body:{prompt:value}});
+      if(fnError)throw fnError;
+      if(!data?.design)throw new Error(data?.error||'The AI returned an empty design. Please try a more detailed prompt.');
+      const design=data.design;
+      const project={id:Date.now(),name:design.name||'AI generated design',type:'AI generated interface',updated:'Generated just now',tone:'project-lime',kind:'AI',title:design.title||'Your idea, made real.',subtitle:design.subtitle||'A design created from your prompt.',background:design.background||'#101b14',accent:design.accent||'#b4ff45',elements:Array.isArray(design.elements)?design.elements:[]};
+      setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'Your first design is ready. I’ve created editable canvas layers from your prompt.'}]);
+      onGenerate(project);
+    }catch(err){
+      const message=err?.message||'Design generation failed. Please try again.';
+      setError(message);
+      setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'I couldn’t generate the design yet. Check the setup and try again.'}]);
+    }finally{setBusy(false);}
+  };
   return <div className="arc-ai-studio">
-    <header className="arc-ai-top"><button onClick={onBack}><ArrowLeft size={16}/> Workspace</button><div><span className="arc-ai-live-dot"/> Untitled concept <small>Draft</small></div><button className="arc-ai-save" onClick={()=>setMessages(m=>[...m,{role:'assistant',text:'Your concept notes are ready to be saved when project persistence is connected.'}])}><Download size={15}/> Save concept</button></header>
+    <header className="arc-ai-top"><button onClick={onBack}><ArrowLeft size={16}/> Workspace</button><div><span className="arc-ai-live-dot"/> New AI design <small>{busy?'Generating':'Ready'}</small></div><span className="arc-ai-save" style={{opacity:.65}}>Gemini powered</span></header>
     <div className="arc-ai-body">
-      <aside className="arc-ai-chat"><div className="arc-ai-chat-head"><span className="arc-ai-mark"><Sparkles size={17}/></span><div><b>ArcDesign AI</b><small>Creative assistant · Preview mode</small></div><button onClick={()=>setMessages([{role:'assistant',text:'Fresh start. What would you like to create?'}])}><Plus size={16}/></button></div>
-        <div className="arc-ai-thread">{messages.map((m,i)=><div className={'arc-ai-message '+m.role} key={i}><span>{m.role==='assistant'?'A':'You'}</span><p>{m.text}</p></div>)}</div>
-        <div className="arc-ai-composer"><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())} placeholder="Ask ArcDesign to change the layout, colors, typography..."/><div><small>Shift + Enter for a new line</small><button disabled={!prompt.trim()} onClick={send}><ArrowUpRight size={16}/></button></div></div>
+      <aside className="arc-ai-chat"><div className="arc-ai-chat-head"><span className="arc-ai-mark"><Sparkles size={17}/></span><div><b>ArcDesign AI</b><small>Prompt to editable design</small></div><button onClick={()=>{setMessages([{role:'assistant',text:'Start with a description. What should we create?'}]);setError('')}}><Plus size={16}/></button></div>
+        <div className="arc-ai-thread">{messages.map((m,i)=><div className={'arc-ai-message '+m.role} key={i}><span>{m.role==='assistant'?'ARC AI':'YOU'}</span><p>{m.text}</p></div>)}</div>
+        <div className="arc-ai-composer"><textarea value={prompt} maxLength={1800} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())} placeholder="Describe your website, app or dashboard…"/><div><small>{prompt.length}/1800 · Shift + Enter for a new line</small><button disabled={!prompt.trim()||busy} onClick={send}>{busy?<span className="spinner"/>:<ArrowUpRight size={16}/>}</button></div>{error&&<p className="arc-ai-error">{error}</p>}</div>
       </aside>
-      <main className="arc-ai-preview-area"><div className="arc-ai-preview-toolbar"><div><span>LIVE CONCEPT</span><b>Climate intelligence dashboard</b></div><div><button><Monitor size={14}/> Desktop</button><button><Smartphone size={14}/></button><button><MoreHorizontal size={16}/></button></div></div>
-        <div className="arc-ai-canvas"><div className="arc-ai-artboard"><div className="arc-ai-art-top"><b>northstar<span>.</span></b><small>RISK INTELLIGENCE / 2026</small></div><div className="arc-ai-art-title"><span>CLIMATE EXPOSURE INDEX</span><h2>See the risk.<br/><em>Shape the future.</em></h2><p>Environmental intelligence for decisions that move business forward.</p><button>Explore insights <ArrowUpRight size={13}/></button></div><div className="arc-ai-art-metrics"><div><small>GLOBAL RISK INDEX</small><b>42<span>/100</span></b><i>↓ 8.4% this quarter</i></div><div className="arc-ai-bars"><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/></div></div><div className="arc-ai-art-foot"><span>01 — INTELLIGENCE</span><span>BUILT FOR WHAT'S NEXT ↗</span></div></div></div>
-        <div className="arc-ai-preview-foot"><span><span className="arc-ai-live-dot"/> Preview canvas</span><span>1440 × 900 · 100%</span></div>
+      <main className="arc-ai-preview-area"><div className="arc-ai-preview-toolbar"><div><span>START WITH A PROMPT</span><b>Your next idea starts here</b></div></div>
+        <div className="arc-ai-canvas"><div className="arc-ai-empty-state"><span><WandSparkles size={27}/></span><h2>What should we create?</h2><p>Describe the product, layout, colors and style. Gemini will generate a structured design that opens in your editable canvas.</p><div className="arc-ai-example-list">{examples.map(x=><button key={x} onClick={()=>setPrompt(x)}>{x}<ArrowUpRight size={13}/></button>)}</div>{busy&&<div className="arc-ai-generating"><span className="spinner"/> Building your design with Gemini…</div>}</div></div>
+        <div className="arc-ai-preview-foot"><span><span className="arc-ai-live-dot"/> Gemini design generation</span><span>Editable canvas output</span></div>
       </main>
     </div>
   </div>;
@@ -217,7 +242,7 @@ function WorkspaceDashboard({user,onLogout}) {
   const saveProject=updated=>{setProjects(prev=>prev.map(p=>p.id===updated.id?updated:p));setEditorProject(updated);};
   const handleLogout=async()=>{if(isSupabaseConfigured)await supabase.auth.signOut();onLogout();};
   if(editorProject)return <DesignEditor project={editorProject} onBack={()=>setEditorProject(null)} onSave={saveProject}/>;
-  if(active==='AI Studio')return <ArcAIStudio onBack={()=>setActive('Overview')}/>;
+  if(active==='AI Studio')return <ArcAIStudio onBack={()=>setActive('Overview')} onGenerate={p=>{setProjects(prev=>[p,...prev]);setEditorProject(p);}}/>;
   const nav=[['Overview',LayoutTemplate],['My canvases',Folder],['Templates',PanelsTopLeft],['Inspiration',Sparkles],['Brand kits',Layers3],['Shared space',Users]];
   const templateLibrary=[
     {name:'Studio Portfolio',category:'Portfolio',description:'A bold personal portfolio for creators.',tone:'project-lime',title:'Designing\nwhat comes next.',subtitle:'Selected work, experiments and ideas by Alex Morgan.',background:'#101b14',accent:'#b4ff45'},
