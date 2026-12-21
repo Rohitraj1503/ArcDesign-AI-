@@ -339,3 +339,21 @@
 .arc-layer-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 13px}
 .arc-layer-actions button{flex:1;min-width:58px}
 .arc-v2-layer[style*="opacity: 0"]{pointer-events:none}
+
+/* Component library and responsive artboard modes */
+.arc-editor-v2 .editor-tools>button{display:flex;align-items:center;gap:9px;width:100%;text-align:left}
+.arc-editor-v2 .editor-tools>button svg{width:14px;height:14px;flex:none}
+.arc-editor-v2 .editor-stage-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.arc-editor-history button{min-width:29px}
+.arc-editor-history button:focus-visible,.arc-editor-v2 .editor-tools>button:focus-visible{outline:2px solid #b4ff45;outline-offset:2px}
+.arc-editor-canvas.arc-viewport-desktop{width:min(100%,1100px)}
+.arc-editor-canvas.arc-viewport-tablet{width:min(100%,768px)}
+.arc-editor-canvas.arc-viewport-mobile{width:min(100%,390px)}
+.arc-editor-canvas.arc-viewport-mobile .arc-v2-layer{font-size:clamp(7px,2.1vw,12px)}
+@media(max-width:700px){
+ .arc-editor-history{gap:3px}
+ .arc-editor-history button{padding:6px;min-width:26px}
+ .arc-editor-history span{font-size:9px}
+ .arc-editor-v2 .editor-stage-head>span{font-size:9px}
+ .arc-editor-v2 .editor-tools{max-height:150px}
+}
