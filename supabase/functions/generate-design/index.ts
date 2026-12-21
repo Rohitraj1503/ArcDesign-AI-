@@ -62,34 +62,40 @@ function imageFor(query: unknown) {
   if (q.includes("watch") || q.includes("product") || q.includes("ecommerce") || q.includes("shop")) return "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85";
   return "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85";
 }
-function cleanDesign(raw: any) {
+function cleanDesign(raw: any, currentDesign: any = {}) {
   const allowed = new Set(["text", "shape", "circle", "image"]);
-  const elements = (Array.isArray(raw?.elements) ? raw.elements : []).slice(0, 24).map((el: any, i: number) => ({
-    id: typeof el?.id === "string" && el.id.length < 100 ? el.id : "ai-" + Date.now() + "-" + i,
-    type: allowed.has(el?.type) ? el.type : "shape",
-    label: String(el?.label || `Layer ${i + 1}`).slice(0, 60),
-    text: String(el?.text || "").slice(0, 240),
-    x: clamp(el?.x, 0, 90, 8),
-    y: clamp(el?.y, 0, 90, 12),
-    width: clamp(el?.width, 5, 90, 20),
-    height: clamp(el?.height, 5, 80, 16),
-    color: hex(el?.color, "#b4ff45"),
-    fill: hex(el?.fill, hex(el?.color, "#b4ff45")),
-    fontFamily: typeof el?.fontFamily === "string" ? el.fontFamily.slice(0, 40) : "Inter",
-    textAlign: ["left", "center", "right"].includes(el?.textAlign) ? el.textAlign : "left",
-    radius: clamp(el?.radius, 0, 80, 8),
-    opacity: clamp(el?.opacity, 0, 100, 100),
-    fontSize: clamp(el?.fontSize, 12, 64, 20),
-    fontWeight: clamp(el?.fontWeight, 400, 800, 500),
-    fit: "cover",
-    src: el?.type === "image" ? imageFor(el?.imageQuery) : ""
-  }));
+  const previousLayers = new Map((Array.isArray(currentDesign?.elements) ? currentDesign.elements : []).map((item: any) => [String(item.id), item]));
+  const elements = (Array.isArray(raw?.elements) ? raw.elements : []).slice(0, 24).map((el: any, i: number) => {
+    const id = typeof el?.id === "string" && el.id.length < 100 ? el.id : "ai-" + Date.now() + "-" + i;
+    const previous: any = previousLayers.get(id) || {};
+    const imageSrc = el?.type === "image" && el?.imageQuery ? imageFor(el.imageQuery) : previous.src || "";
+    return {
+      id,
+      type: allowed.has(el?.type) ? el.type : previous.type || "shape",
+      label: String(el?.label ?? previous.label ?? `Layer ${i + 1}`).slice(0, 60),
+      text: String(el?.text ?? previous.text ?? "").slice(0, 240),
+      x: clamp(el?.x, 0, 90, previous.x ?? 8),
+      y: clamp(el?.y, 0, 90, previous.y ?? 12),
+      width: clamp(el?.width, 5, 90, previous.width ?? 20),
+      height: clamp(el?.height, 5, 80, previous.height ?? 16),
+      color: hex(el?.color, previous.color || "#b4ff45"),
+      fill: hex(el?.fill, previous.fill || previous.color || "#b4ff45"),
+      fontFamily: typeof el?.fontFamily === "string" ? el.fontFamily.slice(0, 40) : previous.fontFamily || "Inter",
+      textAlign: ["left", "center", "right"].includes(el?.textAlign) ? el.textAlign : previous.textAlign || "left",
+      radius: clamp(el?.radius, 0, 80, previous.radius ?? 8),
+      opacity: clamp(el?.opacity, 0, 100, previous.opacity ?? 100),
+      fontSize: clamp(el?.fontSize, 12, 64, previous.fontSize ?? 20),
+      fontWeight: clamp(el?.fontWeight, 400, 800, previous.fontWeight ?? 500),
+      fit: el?.fit === "contain" ? "contain" : previous.fit || "cover",
+      src: imageSrc
+    };
+  });
   return {
-    name: String(raw?.name || "AI generated design").slice(0, 70),
+    name: String(raw?.name || currentDesign?.name || "AI generated design").slice(0, 70),
     title: String(raw?.title || "Your idea, made real.").slice(0, 140),
     subtitle: String(raw?.subtitle || "A design created from your prompt.").slice(0, 220),
-    background: hex(raw?.background, "#101b14"),
-    accent: hex(raw?.accent, "#b4ff45"),
+    background: hex(raw?.background, currentDesign?.background || "#101b14"),
+    accent: hex(raw?.accent, currentDesign?.accent || "#b4ff45"),
     elements
   };
 }
@@ -150,7 +156,7 @@ ARTBOARD AND COMPOSITION
     }
     const output = payload?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
     if (!output) throw new Error("Gemini returned an empty response. Please try again.");
-    const design = cleanDesign(JSON.parse(output));
+    const design = cleanDesign(JSON.parse(output), currentDesign);
     return new Response(JSON.stringify({ design }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     console.error("generate-design error", error);
