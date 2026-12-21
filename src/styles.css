@@ -469,3 +469,16 @@
 .arc-token-scale input{width:100%;min-width:0;box-sizing:border-box;padding:5px 6px;border:1px solid rgba(180,255,69,.15);border-radius:5px;background:#101a13;color:#eaf2eb;font-size:10px}
 .arc-token-scale button{padding:5px 7px;border:1px solid rgba(180,255,69,.25);border-radius:5px;background:rgba(180,255,69,.09);color:#c9f49b;font-size:9px;cursor:pointer}
 .arc-token-scale button:disabled{opacity:.35;cursor:not-allowed}
+
+/* Project asset vault */
+.arc-asset-manager{display:grid;gap:8px;margin:12px 0;padding:11px;border:1px solid rgba(180,255,69,.18);border-radius:10px;background:rgba(180,255,69,.035)}
+.arc-asset-manager-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arc-asset-manager-head b{font-size:9px;letter-spacing:.8px;color:#dfffaa}
+.arc-asset-manager-head small,.arc-asset-manager>small{font-size:9px;color:#91a195}
+.arc-asset-manager>input{width:100%;box-sizing:border-box;padding:8px 9px;border:1px solid rgba(180,255,69,.15);border-radius:7px;background:#101a13;color:#eaf2eb;font-size:10px}
+.arc-asset-list{display:grid;gap:5px;max-height:230px;overflow:auto}
+.arc-asset-row{display:flex;align-items:center;gap:7px;min-width:0;padding:5px;border:1px solid rgba(255,255,255,.06);border-radius:7px;background:rgba(255,255,255,.025)}
+.arc-asset-row img{width:36px;height:32px;flex:none;object-fit:cover;border-radius:5px;background:#202b22}
+.arc-asset-row button{min-width:0;color:#dce8dc;font-size:10px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-asset-row button:first-of-type{flex:1}
+.arc-asset-row button:last-child{width:23px;height:24px;flex:none;text-align:center;color:#ff9b8f;border:1px solid rgba(255,120,120,.14);border-radius:5px}
