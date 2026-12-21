@@ -45,7 +45,7 @@ The production output is generated in the `dist/` folder.
 
 ## Current status
 
-ArcDesign AI now includes a working React canvas editor, Supabase authentication integration, an authenticated Gemini Edge Function integration, editable templates, AI refinement, multi-page documents, project management, and local/cloud project persistence. The editor also includes responsive overrides, version restore, prototype navigation, design comments, reusable local assets and component presets. Real-time multiplayer collaboration and public share links are not yet implemented.
+ArcDesign AI now includes a working React canvas editor, Supabase authentication integration, an authenticated Gemini Edge Function integration, editable templates, AI refinement, multi-page documents, project management, and local/cloud project persistence. The editor also includes responsive overrides, version restore, prototype navigation with per-button transition duration, delay and easing, design comments, reusable cloud assets, component masters and variants, developer inspect, public preview links, and an AI design critic.
 
 
 ## Supabase Authentication setup
@@ -120,6 +120,29 @@ Apply the SQL migration in `supabase/migrations/202612210001_create_arcdesign_pr
 - Distribute selected layers horizontally or vertically.
 - AI canvas refinement with current design context.
 - Project duplicate/delete and local/cloud persistence.
-- Prototype preview with page navigation and responsive layer visibility.
+- Prototype preview with page navigation, responsive layer visibility, per-interaction transition type, duration, start delay and easing.
+- AI design critic: Gemini-powered review of hierarchy, layout, spacing, typography, accessibility, responsive behavior and conversion clarity, with prioritized actionable findings.
+- Developer handoff: inspect selected layers as CSS or JSX and copy snippets.
+- Token-based public preview links backed by a Supabase RPC that returns only the requested snapshot.
 
 Cloud persistence requires the SQL migration above. The frontend falls back to local browser storage if the table or Supabase connection is unavailable.
+
+## Current roadmap status
+
+### Delivered in the editor
+- Multi-page editable canvas, responsive layout overrides, reusable component masters and variants.
+- Design tokens, assets, version history, project autosave and portable project backups.
+- Prototype page navigation with transition type, duration, delay and easing controls.
+- Public preview links and developer inspect snippets.
+- AI generation, contextual refinement and AI Critic reviews.
+
+### Remaining platform roadmap
+- Real-time multi-user editing with presence, live cursors and conflict-safe layer synchronization.
+- Workspace membership, invitations and role-based permissions.
+- Hosted publishing workflow, custom domains and deployment settings.
+- Full prototype interaction timeline with triggers, overlays, scroll actions and reusable transitions.
+- Dedicated image generation and stronger screenshot-to-editable-layout reconstruction.
+- Marketplace/plugin ecosystem and shared team libraries.
+- Design-to-code synchronization and framework-aware handoff improvements.
+
+Some cloud features require the matching Supabase migrations and Edge Function version to be deployed; source changes in this repository alone do not deploy Supabase functions.
