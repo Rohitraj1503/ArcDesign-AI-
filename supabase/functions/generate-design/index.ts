@@ -20,6 +20,7 @@ const schema = {
       items: {
         type: "OBJECT",
         properties: {
+          id: { type: "STRING", description: "Existing layer id to preserve when editing an existing layer; otherwise omit" },
           type: { type: "STRING", enum: ["text", "shape", "circle", "image"] },
           label: { type: "STRING" },
           text: { type: "STRING" },
@@ -60,7 +61,7 @@ function imageFor(query: unknown) {
 function cleanDesign(raw: any) {
   const allowed = new Set(["text", "shape", "circle", "image"]);
   const elements = (Array.isArray(raw?.elements) ? raw.elements : []).slice(0, 24).map((el: any, i: number) => ({
-    id: Date.now() + i,
+    id: typeof el?.id === "string" && el.id.length < 100 ? el.id : "ai-" + Date.now() + "-" + i,
     type: allowed.has(el?.type) ? el.type : "shape",
     label: String(el?.label || `Layer ${i + 1}`).slice(0, 60),
     text: String(el?.text || "").slice(0, 240),
@@ -100,7 +101,8 @@ serve(async (req) => {
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) throw new Error("GEMINI_API_KEY is not configured in Supabase Edge Function secrets.");
 
-    const instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. Create a production-quality, visually polished website or app first screen from this brief: ${prompt.trim()}.
+    const refinementContext = mode === "refine" ? "\n\nCURRENT DESIGN JSON (source of truth):\n" + JSON.stringify(currentDesign || {}) + "\n\nEDITING RULES:\n- Treat the current design as an existing document, not a blank canvas.\n- Preserve every existing layer and its id unless the user explicitly asks to remove or replace it.\n- Keep existing content, colors and positions that the command does not ask to change.\n- Return the complete updated design. Reuse the exact id for each preserved or modified layer.\n- Add new layers with no id. Do not silently delete unrelated layers." : "";
+    const instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. ${mode === "refine" ? "Refine the current editable design according to this instruction:" : "Create a production-quality, visually polished website or app first screen from this brief:"} ${prompt.trim()}${refinementContext}.
 
 ARTBOARD AND COMPOSITION
 - Design for the requested viewport: desktop 1440x900, tablet 768x900, or mobile 390x844. For mobile, use a single-column vertical composition, large readable text, full-width cards and stacked actions; do not use desktop two-column positioning. The renderer may already provide a hero title and subtitle; avoid duplicating them unless needed to improve the design.
