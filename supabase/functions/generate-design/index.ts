@@ -112,6 +112,19 @@ serve(async (req) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
+    // Require a valid Supabase user session before spending Gemini API credits.
+    const authorization = req.headers.get("Authorization");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!authorization?.startsWith("Bearer ") || !supabaseUrl || !supabaseAnonKey) {
+      return new Response(JSON.stringify({ error: "Authentication is required to use Arc AI." }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const authCheck = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: supabaseAnonKey, Authorization: authorization }
+    });
+    if (!authCheck.ok) {
+      return new Response(JSON.stringify({ error: "Your session is invalid or expired. Please sign in again." }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const { prompt, currentDesign, mode = "generate", viewport = "desktop", referenceImage } = await req.json();
     if (typeof prompt !== "string" || prompt.trim().length < 12) {
       return new Response(JSON.stringify({ error: "Describe your design in at least 12 characters." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
