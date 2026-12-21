@@ -189,12 +189,13 @@ function DesignEditor({project,onBack,onSave}) {
       if(error)throw error;
       if(!data?.design)throw new Error(data?.error||'AI did not return an updated design.');
       const d=data.design,stamp=Date.now();
-      const next=[
-        {id:'ai-'+stamp+'-title',type:'text',label:'Hero heading',text:d.title||'Your idea, made real.',x:7,y:27,width:48,height:22,color:d.textColor||'#f3f6f1',fontSize:44,fontWeight:750},
-        {id:'ai-'+stamp+'-copy',type:'text',label:'Supporting copy',text:d.subtitle||'',x:7,y:52,width:42,height:10,color:d.textColor||'#aab9ad',fontSize:15,fontWeight:400},
-        ...(Array.isArray(d.elements)?d.elements.map((el,i)=>({...el,id:el.id||'ai-'+stamp+'-'+i})):[])
-      ];
-      commitElements(next);setName(d.name||name);setBackground(d.background||background);setAccent(d.accent||accent);setSelected(next[0]?.id||'');setAiMessage('Updated. Every generated item is an editable canvas layer.');setAiCommand('');
+      const returned=Array.isArray(d.elements)?d.elements.map((el,i)=>({...el,id:el.id||'ai-'+stamp+'-'+i})): [];
+      const nextMap=new Map(elements.map(el=>[String(el.id),el]));
+      returned.forEach(el=>{const prior=nextMap.get(String(el.id));nextMap.set(String(el.id),prior?{...prior,...el}:el);});
+      if(d.title){const target=elements.find(el=>el.type==='text'&&/hero heading|headline|title/i.test(el.label||''));if(target)nextMap.set(String(target.id),{...nextMap.get(String(target.id)),text:d.title});else nextMap.set('ai-'+stamp+'-title',{id:'ai-'+stamp+'-title',type:'text',label:'Hero heading',text:d.title,x:7,y:27,width:48,height:22,color:d.textColor||'#f3f6f1',fontSize:44,fontWeight:750});}
+      if(d.subtitle){const target=elements.find(el=>el.type==='text'&&/description|support|subtitle|copy/i.test(el.label||''));if(target)nextMap.set(String(target.id),{...nextMap.get(String(target.id)),text:d.subtitle});else nextMap.set('ai-'+stamp+'-copy',{id:'ai-'+stamp+'-copy',type:'text',label:'Supporting copy',text:d.subtitle,x:7,y:52,width:42,height:10,color:d.textColor||'#aab9ad',fontSize:15,fontWeight:400});}
+      const next=[...nextMap.values()];
+      commitElements(next);setName(d.name||name);setBackground(d.background||background);setAccent(d.accent||accent);setSelected(next[0]?.id||'');setSelectedIds(next[0]?[String(next[0].id)]:[]);setAiMessage('Updated while preserving existing layers. Every item remains editable.');setAiCommand('');
     }catch(err){setAiMessage(err?.message||'AI editing failed. Please try again.');}
     finally{setAiBusy(false);}
   };
