@@ -219,12 +219,15 @@ function DesignEditor({project,onBack,onSave}) {
   const onPointerDown=(event,el)=>{
     event.stopPropagation();if(event.shiftKey){setSelectedIds(ids=>ids.includes(String(el.id))?ids.filter(id=>id!==String(el.id)):[...ids,String(el.id)]);}else if(!selectedIds.includes(String(el.id))){setSelectedIds([String(el.id)]);}setSelected(String(el.id));
     const rect=event.currentTarget.parentElement.getBoundingClientRect();
+    setHistory(items=>[...items.slice(-39),elements]);setFuture([]);
     setDrag({id:el.id,x:event.clientX,y:event.clientY,left:el.x,top:el.y,rect});
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
   const onPointerMove=event=>{
     if(!drag)return;
-    update(drag.id,{x:Math.max(0,Math.min(96,drag.left+(event.clientX-drag.x)/drag.rect.width*100)),y:Math.max(0,Math.min(96,drag.top+(event.clientY-drag.y)/drag.rect.height*100))});
+    const rawX=Math.max(0,Math.min(96,drag.left+(event.clientX-drag.x)/drag.rect.width*100)),rawY=Math.max(0,Math.min(96,drag.top+(event.clientY-drag.y)/drag.rect.height*100));
+    const x=Math.round(rawX*2)/2,y=Math.round(rawY*2)/2;
+    setElements(items=>items.map(el=>String(el.id)===String(drag.id)?{...el,x,y}:el));
   };
   const upload=(id,file)=>{
     if(!file||!file.type.startsWith('image/'))return;
