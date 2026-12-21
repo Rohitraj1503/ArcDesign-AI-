@@ -357,3 +357,30 @@
  .arc-editor-v2 .editor-stage-head>span{font-size:9px}
  .arc-editor-v2 .editor-tools{max-height:150px}
 }
+
+/* Natural-language AI editing and web/mobile creation controls */
+.arc-ai-editbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 18px;background:#0c1510;border-bottom:1px solid rgba(180,255,69,.13)}
+.arc-ai-editbar-label{display:flex;align-items:center;gap:7px;color:#b4ff45;font-size:9px;font-weight:800;letter-spacing:1.2px;white-space:nowrap}
+.arc-ai-editbar>input{flex:1;min-width:180px;background:#111d15;border:1px solid rgba(180,255,69,.17);border-radius:8px;padding:10px 12px;color:#edf5ed;font:inherit;font-size:11px;outline:none}
+.arc-ai-editbar>input:focus{border-color:#b4ff45}
+.arc-ai-editbar>button{display:flex;align-items:center;gap:7px;border:0;border-radius:8px;padding:10px 13px;background:#b4ff45;color:#0b150d;font-size:10px;font-weight:800;cursor:pointer}
+.arc-ai-editbar>button:disabled{opacity:.5;cursor:wait}
+.arc-ai-editbar>small{flex-basis:100%;padding-left:2px;color:#9eaf9f;font-size:10px}
+.arc-ai-target{display:flex;gap:5px}
+.arc-ai-target button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid rgba(180,255,69,.16);border-radius:8px;background:#101a13;color:#aebdaf;font-size:10px;cursor:pointer}
+.arc-ai-target button.active{background:#b4ff45;color:#0b150d;border-color:#b4ff45;font-weight:800}
+.arc-editor-canvas.arc-viewport-desktop{aspect-ratio:16/10}
+.arc-editor-canvas.arc-viewport-tablet{aspect-ratio:4/5}
+.arc-editor-canvas.arc-viewport-mobile{aspect-ratio:390/844;width:min(100%,390px)}
+.arc-editor-canvas.arc-viewport-mobile .arc-v2-layer{font-size:clamp(7px,2.2vw,13px)}
+.arc-editor-canvas.arc-viewport-mobile .arc-v2-image{border-radius:8px}
+.arc-ai-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:700px){
+ .arc-ai-editbar{padding:9px 11px;gap:7px}
+ .arc-ai-editbar>input{min-width:100%;order:2}
+ .arc-ai-editbar>button{margin-left:auto}
+ .arc-ai-editbar-label{order:1}
+ .arc-ai-editbar>small{order:3}
+ .arc-ai-target button{padding:7px 8px}
+ .arc-editor-canvas.arc-viewport-tablet{width:min(100%,768px)}
+}
