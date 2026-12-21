@@ -45,7 +45,7 @@ The production output is generated in the `dist/` folder.
 
 ## Current status
 
-This repository contains the frontend prototype. The AI generation interaction is currently a UI demo; backend services, authentication, persistent project storage, and real AI integration are not connected yet.
+ArcDesign AI now includes a working React canvas editor, Supabase authentication integration, an authenticated Gemini Edge Function integration, editable templates, AI refinement, multi-page documents, project management, and local/cloud project persistence. Some advanced collaboration and responsive-layout features remain on the roadmap.
 
 
 ## Supabase Authentication setup
@@ -93,3 +93,21 @@ The function verifies the user's Supabase JWT. Keep `GEMINI_API_KEY` in Supabase
 - Editable text, shape, circle and image layers on the existing canvas.
 - Curated image assets selected by the AI's image description.
 - Conversational iterative editing, custom image search/generation, project cloud persistence and export are not included yet.
+
+
+## Project cloud storage
+
+Apply the SQL migration in `supabase/migrations/202612210001_create_arcdesign_projects.sql` to the connected Supabase project (SQL Editor or Supabase CLI migrations). It creates the `arcdesign_projects` table with per-user Row Level Security. Once applied, signed-in projects sync to Supabase and remain available in local storage as a fallback.
+
+## Editor capabilities
+
+- Editable layer canvas with text, buttons, shapes, circles and image assets.
+- Insertable navbar, hero, feature, testimonial, pricing and footer component presets.
+- Layer duplicate, hide, lock, multi-select, copy/paste, keyboard nudging and alignment.
+- Undo/redo, snap-to-grid dragging, desktop/tablet/mobile artboard preview.
+- Multi-page documents with add, switch and delete page controls.
+- Export SVG, standalone HTML and React JSX.
+- AI canvas refinement with current design context.
+- Project duplicate/delete and local/cloud persistence.
+
+Cloud persistence requires the SQL migration above. The frontend falls back to local browser storage if the table or Supabase connection is unavailable.
