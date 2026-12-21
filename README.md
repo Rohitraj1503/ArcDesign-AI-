@@ -45,7 +45,7 @@ The production output is generated in the `dist/` folder.
 
 ## Current status
 
-ArcDesign AI now includes a working React canvas editor, Supabase authentication integration, an authenticated Gemini Edge Function integration, editable templates, AI refinement, multi-page documents, project management, and local/cloud project persistence. Some advanced collaboration and responsive-layout features remain on the roadmap.
+ArcDesign AI now includes a working React canvas editor, Supabase authentication integration, an authenticated Gemini Edge Function integration, editable templates, AI refinement, multi-page documents, project management, and local/cloud project persistence. The editor also includes responsive overrides, version restore, prototype navigation, design comments, reusable local assets and component presets. Real-time multiplayer collaboration and public share links are not yet implemented.
 
 
 ## Supabase Authentication setup
@@ -106,13 +106,16 @@ Apply the SQL migration in `supabase/migrations/202612210001_create_arcdesign_pr
 - Insertable navbar, hero, feature, testimonial, pricing and footer component presets.
 - Layer duplicate, hide, lock, multi-select, copy/paste, keyboard nudging and alignment.
 - Undo/redo, snap-to-grid dragging, desktop/tablet/mobile artboard preview.
-- Multi-page documents with add, switch and delete page controls.
+- Multi-page documents with add, switch, duplicate, rename (double-click a page tab) and delete controls.
 - Export SVG, PNG, standalone HTML and React JSX.
 - Export/import portable `.arcdesign.json` project backups.
 - Independent per-layer desktop, tablet and mobile overrides.
-- Save and restore named design versions.
+- Save and restore named design versions, including page state and design comments.
+- Layer-linked design comments with resolve/reopen actions.
+- Reusable local image asset library for images used across projects.
 - Distribute selected layers horizontally or vertically.
 - AI canvas refinement with current design context.
 - Project duplicate/delete and local/cloud persistence.
+- Prototype preview with page navigation and responsive layer visibility.
 
 Cloud persistence requires the SQL migration above. The frontend falls back to local browser storage if the table or Supabase connection is unavailable.
