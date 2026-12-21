@@ -210,7 +210,7 @@ function DesignEditor({project,onBack,onSave}) {
       const {data:{user}}=await supabase.auth.getUser();
       if(!alive)return;
       sessionUser.current=user||null;
-      const channel=supabase.channel('arcdesign-project-'+String(project.id),{config:{presence:{key:user?.id||('guest-'+Math.random().toString(36).slice(2))},broadcast:{self:false}}});
+      const channel=supabase.channel('arcdesign-project-'+String(project.id),{config:{private:true,presence:{key:user?.id||('guest-'+Math.random().toString(36).slice(2))},broadcast:{self:false}}});
       collaborationChannel.current=channel;
       channel.on('presence',{event:'sync'},()=>{
         const state=channel.presenceState();
