@@ -151,7 +151,7 @@ function DesignEditor({project,onBack,onSave}) {
   const [clipboard,setClipboard]=useState([]);
   const [saved,setSaved]=useState(false);
   const autosaveReady=useRef(false);
-  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,updated:'Autosaved'});setPages(allPages);setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions]);
+  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,updated:'Autosaved'});setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions]);
   const [drag,setDrag]=useState(null);
   const [zoom,setZoom]=useState(100);
   const [designAudit,setDesignAudit]=useState(null);
