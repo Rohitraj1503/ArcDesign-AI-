@@ -137,7 +137,7 @@ Cloud persistence requires the SQL migration above. The frontend falls back to l
 - AI generation, contextual refinement and AI Critic reviews.
 
 ### Remaining platform roadmap
-- Real-time multi-user editing with presence, live cursors and conflict-safe layer synchronization.
+- Real-time project presence and broadcast layer synchronization for collaborators opening the same project.
 - Workspace membership, invitations and role-based permissions.
 - Hosted publishing workflow, custom domains and deployment settings.
 - Full prototype interaction timeline with triggers, overlays, scroll actions and reusable transitions.
@@ -146,3 +146,6 @@ Cloud persistence requires the SQL migration above. The frontend falls back to l
 - Design-to-code synchronization and framework-aware handoff improvements.
 
 Some cloud features require the matching Supabase migrations and Edge Function version to be deployed; source changes in this repository alone do not deploy Supabase functions.
+
+### Live collaboration behavior
+The editor now opens a Supabase Realtime channel scoped to the project ID, tracks online collaborators through presence, and broadcasts canvas layer/page updates to other connected editors. This is best-effort live synchronization, not yet a conflict-free operational-transform/CRDT engine. Supabase Realtime must be enabled and configured for the project, and collaborators must have access to the same project ID. Workspace invitations and enforceable team roles remain future work.
