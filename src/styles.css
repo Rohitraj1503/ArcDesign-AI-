@@ -414,3 +414,7 @@
 .arc-version-control select{width:100%}
 .arc-editor-history button[title="Export PNG"]{color:#b4ff45}
 @media(max-width:700px){.arc-version-control{min-width:0}.arc-version-control select{font-size:11px}}
+
+
+.arc-import-project{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:29px;border:1px solid rgba(180,255,69,.16);border-radius:7px;background:rgba(180,255,69,.045);color:#b4ff45;font-size:16px;cursor:pointer}
+.arc-import-project input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
