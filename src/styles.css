@@ -384,3 +384,12 @@
  .arc-ai-target button{padding:7px 8px}
  .arc-editor-canvas.arc-viewport-tablet{width:min(100%,768px)}
 }
+
+
+/* Multi-selection, keyboard workflow and export affordances */
+.arc-v2-layer.is-multi-selected{outline:1px dashed rgba(180,255,69,.9)!important;outline-offset:2px}
+.arc-v2-layer.is-selected.is-multi-selected{outline:2px solid #b4ff45!important;outline-offset:3px}
+.arc-editor-history button[title="Export HTML"]{color:#b4ff45}
+.arc-editor-v2 .editor-inspector .arc-layer-actions{display:flex;flex-wrap:wrap;gap:6px}
+.arc-editor-v2 .editor-inspector .arc-layer-actions button{flex:1 1 42%;min-width:0;padding:8px 5px;font-size:10px}
+.arc-editor-v2 .editor-hint{line-height:1.6}
