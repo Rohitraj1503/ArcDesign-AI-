@@ -21,7 +21,7 @@ const schema = {
         type: "OBJECT",
         properties: {
           id: { type: "STRING", description: "Existing layer id to preserve when editing an existing layer; otherwise omit" },
-          type: { type: "STRING", enum: ["text", "shape", "circle", "image"] },
+          type: { type: "STRING", enum: ["text", "shape", "circle", "image", "button"] },
           label: { type: "STRING" },
           text: { type: "STRING" },
           x: { type: "NUMBER" },
@@ -35,6 +35,10 @@ const schema = {
           radius: { type: "NUMBER", description: "Corner radius in pixels" },
           opacity: { type: "NUMBER" },
           imageQuery: { type: "STRING" },
+          alt: { type: "STRING", description: "Accessible image description" },
+          fit: { type: "STRING", enum: ["cover", "contain"] },
+          lineHeight: { type: "NUMBER" },
+          letterSpacing: { type: "NUMBER" },
           fontSize: { type: "NUMBER", description: "Text size in pixels, 12 to 64" },
           fontWeight: { type: "NUMBER", description: "Font weight, 400 to 800" }
         },
@@ -63,7 +67,7 @@ function imageFor(query: unknown) {
   return "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85";
 }
 function cleanDesign(raw: any, currentDesign: any = {}) {
-  const allowed = new Set(["text", "shape", "circle", "image"]);
+  const allowed = new Set(["text", "shape", "circle", "image", "button"]);
   const previousLayers = new Map((Array.isArray(currentDesign?.elements) ? currentDesign.elements : []).map((item: any) => [String(item.id), item]));
   const elements = (Array.isArray(raw?.elements) ? raw.elements : []).slice(0, 24).map((el: any, i: number) => {
     const id = typeof el?.id === "string" && el.id.length < 100 ? el.id : "ai-" + Date.now() + "-" + i;
@@ -87,7 +91,10 @@ function cleanDesign(raw: any, currentDesign: any = {}) {
       fontSize: clamp(el?.fontSize, 12, 64, previous.fontSize ?? 20),
       fontWeight: clamp(el?.fontWeight, 400, 800, previous.fontWeight ?? 500),
       fit: el?.fit === "contain" ? "contain" : previous.fit || "cover",
-      src: imageSrc
+      src: imageSrc,
+      alt: String(el?.alt ?? previous.alt ?? el?.imageQuery ?? el?.label ?? "Design image").slice(0, 180),
+      lineHeight: clamp(el?.lineHeight, 0.8, 3, previous.lineHeight ?? 1.3),
+      letterSpacing: clamp(el?.letterSpacing, -5, 20, previous.letterSpacing ?? 0)
     };
   });
   return {
@@ -121,14 +128,14 @@ serve(async (req) => {
 
 ARTBOARD AND COMPOSITION
 - Design for the requested viewport: ${viewport === "mobile" ? "mobile 390x844" : viewport === "tablet" ? "tablet 768x900" : "desktop 1440x900"}. Apply edits to this viewport only when the user asks for a viewport-specific adjustment; preserve other responsive overrides. For mobile, use a single-column vertical composition, large readable text, full-width cards and stacked actions; do not use desktop two-column positioning. The renderer may already provide a hero title and subtitle; avoid duplicating them unless needed to improve the design.
-- Create 10–14 additional layers that make the page look like a real designed product, not a blank poster: navigation, logo, category labels, primary and secondary buttons, product photography, product cards, feature rows, ratings, price, trust badges and footer details as appropriate to the brief.
+- Create 12–18 additional layers that make the page look like a real designed product, not a blank poster: navigation, logo, category labels, primary and secondary button layers, product photography, product cards, feature rows, ratings, price, trust badges and footer details as appropriate to the brief. Use layered cards and meaningful section backgrounds rather than generic rectangles.
 - Use a clear grid, consistent alignment, generous whitespace and intentional visual hierarchy. Keep all x/y/width/height values within 0–100 and avoid accidental overlap.
 - Desktop: place main product image on right half, navigation across top, and CTA below hero. Mobile: place image below heading/copy and use full-width stacked sections. Add smaller details in balanced rows/cards.
 - Use image layers for actual photography. For a skincare/beauty brief, imageQuery MUST describe skincare bottles, serum packaging or botanical cosmetics; do not use abstract technology imagery.
-- Use text layers for every visible label/button/card title. Keep each text layer concise (1–6 words), use fontSize 12–36 and fontWeight 400–800, and set its color for strong contrast against its background.
+- Use text layers for every visible label/card title. Keep each text layer concise (1–6 words), use fontSize 12–36 and fontWeight 400–800, and set its color for strong contrast against its background. Use actual button layers for primary and secondary calls to action; set their text, fill and text color. Every image layer must include a useful alt description. Vary font size, weight, alignment and line height to establish hierarchy.
 - Use shape layers for card backgrounds and button backgrounds; use circle only for deliberate decorative details.
 - If designTokens are supplied in the current design, use them as the source of truth unless the user explicitly asks to change the visual identity.\n- Choose a cohesive palette appropriate to the brief. For a light beige design, use dark charcoal/olive text (never white text on cream). For a dark design, use near-white text. The background, accent, and every text color must have accessible contrast.
-- The result should resemble a polished Figma-designed landing page with realistic content and a deliberate visual system. Do not return a sparse composition, generic floating circle, random blocks, or repeated placeholder text.
+- The result should resemble a polished Figma-designed landing page with realistic content and a deliberate visual system. Do not return a sparse composition, generic floating circle, random blocks, or repeated placeholder text. Ensure elements have clear reading order, coherent spacing rhythm and no accidental collisions. For dashboards include meaningful KPI cards, chart-like visual elements and navigation; for mobile apps use app navigation and touch-friendly controls.
 - Return only valid JSON matching the supplied schema. No HTML, CSS, scripts, SVG or markdown.`;
 
     if (referenceImage) instruction += "\n\nVISUAL REFERENCE: Use the uploaded image as a visual design reference. Recreate its overall layout, spacing, hierarchy and visual style as editable layers. Do not return the screenshot as one flattened image.\n";
