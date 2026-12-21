@@ -98,7 +98,7 @@ The function verifies the user's Supabase JWT. Keep `GEMINI_API_KEY` in Supabase
 
 ## Project cloud storage
 
-Apply the SQL migration in `supabase/migrations/202612210001_create_arcdesign_projects.sql` to the connected Supabase project (SQL Editor or Supabase CLI migrations). It creates the `arcdesign_projects` table with per-user Row Level Security. Once applied, signed-in projects sync to Supabase and remain available in local storage as a fallback.
+Apply the SQL migrations in order: `202612210001_create_arcdesign_projects.sql`, `202612210002_create_arcdesign_asset_storage.sql`, `202612210003_create_arcdesign_public_shares.sql`, and `202612210004_manage_arcdesign_public_shares.sql`. They create per-user project storage, asset storage and owner-scoped public preview management. Once applied, signed-in projects sync to Supabase and remain available in local storage as a fallback.
 
 ## Editor capabilities
 
@@ -116,14 +116,14 @@ Apply the SQL migration in `supabase/migrations/202612210001_create_arcdesign_pr
 - AI refinement context includes the selected layers, active viewport and project design tokens; omitted layer properties are preserved during normalization.
 - Save and restore named design versions, including page state and design comments.
 - Layer-linked design comments with resolve/reopen actions.
-- Reusable local image asset library for images used across projects.
+- Reusable local image asset library with search, apply-to-layer and remove controls.
 - Distribute selected layers horizontally or vertically.
 - AI canvas refinement with current design context.
 - Project duplicate/delete and local/cloud persistence.
 - Prototype preview with page navigation, responsive layer visibility, per-interaction transition type, duration, start delay and easing.
 - AI design critic: Gemini-powered review of hierarchy, layout, spacing, typography, accessibility, responsive behavior and conversion clarity, with prioritized actionable findings.
 - Developer handoff: inspect selected layers as CSS or JSX and copy snippets.
-- Token-based public preview links backed by a Supabase RPC that returns only the requested snapshot.
+- Token-based public preview links backed by a Supabase RPC that returns only the requested snapshot; owners can list, copy and revoke their own links.
 
 Cloud persistence requires the SQL migration above. The frontend falls back to local browser storage if the table or Supabase connection is unavailable.
 
@@ -136,16 +136,16 @@ Cloud persistence requires the SQL migration above. The frontend falls back to l
 - Public preview links and developer inspect snippets.
 - AI generation, contextual refinement and AI Critic reviews.
 
-### Remaining platform roadmap
-- Real-time project presence and broadcast layer synchronization for collaborators opening the same project.
-- Workspace membership, invitations and role-based permissions.
+### Platform readiness and remaining work
+- Real-time project presence and broadcast layer synchronization for collaborators opening the same project is implemented as best-effort last-update-wins synchronization. It is not a CRDT/OT engine and simultaneous edits to the same layer can overwrite each other.
+- Workspace membership, invitations and enforceable role-based permissions are not yet implemented.
 - Hosted publishing workflow, custom domains and deployment settings.
-- Full prototype interaction timeline with triggers, overlays, scroll actions and reusable transitions.
+- Full prototype interaction timeline with triggers, overlays and scroll actions (current release supports page navigation and button-linked transitions).
 - Dedicated image generation and stronger screenshot-to-editable-layout reconstruction.
 - Marketplace/plugin ecosystem and shared team libraries.
 - Design-to-code synchronization and framework-aware handoff improvements.
 
-Some cloud features require the matching Supabase migrations and Edge Function version to be deployed; source changes in this repository alone do not deploy Supabase functions.
+Some cloud features require the matching Supabase migrations and Edge Function version to be deployed; source changes in this repository alone do not deploy Supabase functions. The current GitHub/Vercel frontend build does not verify Supabase SQL execution, Realtime configuration, Gemini credentials, OAuth provider setup or the deployed Edge Function.
 
 ### Live collaboration behavior
-The editor now opens a Supabase Realtime channel scoped to the project ID, tracks online collaborators through presence, and broadcasts canvas layer/page updates to other connected editors. This is best-effort live synchronization, not yet a conflict-free operational-transform/CRDT engine. Supabase Realtime must be enabled and configured for the project, and collaborators must have access to the same project ID. Workspace invitations and enforceable team roles remain future work.
+The editor opens a Supabase Realtime channel scoped to the project ID, tracks online collaborators through presence, and broadcasts canvas layer/page updates to other connected editors. This is best-effort last-update-wins synchronization, not a conflict-free operational-transform/CRDT engine. Supabase Realtime must be enabled and configured for the project, and collaborators must already have access to the same project ID. Workspace invitations and enforceable team roles remain future work.
