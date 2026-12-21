@@ -209,7 +209,8 @@ function DesignEditor({project,onBack,onSave}) {
     const start=async()=>{
       const {data:{user}}=await supabase.auth.getUser();
       if(!alive)return;
-      sessionUser.current=user||null;
+      const {data:projectRole}=await supabase.rpc('arcdesign_project_role',{p_project_id:String(project.id)});
+      sessionUser.current={...(user||{}),projectRole:projectRole||null};
       const channel=supabase.channel('arcdesign-project-'+String(project.id),{config:{private:true,presence:{key:user?.id||('guest-'+Math.random().toString(36).slice(2))},broadcast:{self:false}}});
       collaborationChannel.current=channel;
       channel.on('presence',{event:'sync'},()=>{
@@ -240,7 +241,7 @@ function DesignEditor({project,onBack,onSave}) {
     if(!collaborationChannel.current||remoteChange.current)return;
     const timer=window.setTimeout(()=>{
       const channel=collaborationChannel.current;
-      if(!channel)return;
+      if(!channel||!['owner','editor'].includes(sessionUser.current?.projectRole))return;
       const allPages=pages.map(page=>page.id===activePageId?{...page,elements,background,accent}:page);
       channel.send({type:'broadcast',event:'project-update',payload:{sender:sessionUser.current?.id||null,elements,background,accent,pages:allPages,updatedAt:new Date().toISOString()}});
       setCollabState('Live · synced');
