@@ -161,6 +161,32 @@ function DesignEditor({project,onBack,onSave}) {
   };
 
   const [viewport,setViewport]=useState('desktop');
+  const [aiCommand,setAiCommand]=useState('');
+  const [aiBusy,setAiBusy]=useState(false);
+  const [aiMessage,setAiMessage]=useState('');
+  const runCanvasAI=async()=>{
+    const command=aiCommand.trim();
+    if(!command||aiBusy)return;
+    if(!isSupabaseConfigured){setAiMessage('AI generation needs the Supabase connection and Gemini function setup.');return;}
+    setAiBusy(true);setAiMessage('Arc AI is updating your editable layers…');
+    try{
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session)throw new Error('Please sign in again to use AI editing.');
+      const currentDesign={name,background,accent,elements};
+      const {data,error}=await supabase.functions.invoke('generate-design',{body:{prompt:command,currentDesign,mode:'refine',viewport}});
+      if(error)throw error;
+      if(!data?.design)throw new Error(data?.error||'AI did not return an updated design.');
+      const d=data.design,stamp=Date.now();
+      const next=[
+        {id:'ai-'+stamp+'-title',type:'text',label:'Hero heading',text:d.title||'Your idea, made real.',x:7,y:27,width:48,height:22,color:d.textColor||'#f3f6f1',fontSize:44,fontWeight:750},
+        {id:'ai-'+stamp+'-copy',type:'text',label:'Supporting copy',text:d.subtitle||'',x:7,y:52,width:42,height:10,color:d.textColor||'#aab9ad',fontSize:15,fontWeight:400},
+        ...(Array.isArray(d.elements)?d.elements.map((el,i)=>({...el,id:'ai-'+stamp+'-'+i})):[])
+      ];
+      commitElements(next);setName(d.name||name);setBackground(d.background||background);setAccent(d.accent||accent);setSelected(next[0]?.id||'');setAiMessage('Updated. Every generated item is an editable canvas layer.');setAiCommand('');
+    }catch(err){setAiMessage(err?.message||'AI editing failed. Please try again.');}
+    finally{setAiBusy(false);}
+  };
+
   const insertBlock=(kind)=>{
     const makeId=()=> 'block-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);
     const txt=(label,value,x,y,width,height,fontSize=16,color='#263329',fontWeight=600)=>({id:makeId(),type:'text',label,text:value,x,y,width,height,fontSize,color,fontWeight});
@@ -202,7 +228,7 @@ function DesignEditor({project,onBack,onSave}) {
   };
   return <div className="editor-shell arc-editor-v2">
     <header className="editor-topbar"><button className="editor-back" onClick={onBack}>← <span>Workspace</span></button><div className="editor-docname"><span className="editor-live-dot"/><input value={name} aria-label="Canvas name" onChange={e=>setName(e.target.value)}/></div><div className="editor-actions"><span className="editor-saved">{saved?'Saved':'Local draft'}</span><button className="editor-save" onClick={save}><Download size={15}/> Save</button></div></header>
-    <div className="editor-layout">
+    <div className="arc-ai-editbar"><div className="arc-ai-editbar-label"><Sparkles size={15}/><span>AI EDIT</span></div><input value={aiCommand} onChange={e=>setAiCommand(e.target.value)} onKeyDown={e=>e.key==="Enter"&&runCanvasAI()} placeholder="Tell Arc AI what to change… e.g. make this a mobile-first landing page"/><button onClick={runCanvasAI} disabled={!aiCommand.trim()||aiBusy}>{aiBusy?"Working…":"Apply command"} <ArrowUpRight size={14}/></button>{aiMessage&&<small>{aiMessage}</small>}</div><div className="editor-layout">
       <aside className="editor-tools"><div className="editor-tools-label">BUILD</div><button onClick={()=>add('text')}><Type/> Text</button><button onClick={()=>add('button')}><MousePointer2/> Button</button><button onClick={()=>add('shape')}><Square/> Shape</button><button onClick={()=>add('circle')}><Circle/> Circle</button><button onClick={()=>add('image')}><ImageIcon/> Image</button><div className="editor-tools-label editor-layers-label">COMPONENTS</div>{[['navbar','Navbar'],['hero','Hero section'],['features','Feature cards'],['testimonial','Testimonial'],['pricing','Pricing row'],['footer','Footer']].map(([kind,label])=><button key={kind} onClick={()=>insertBlock(kind)}><Layers3/> {label}</button>)}<div className="editor-tools-label editor-layers-label">LAYERS · {elements.length}</div>{elements.map(el=><button key={el.id} className={selected===String(el.id)?'chosen':''} onClick={()=>setSelected(String(el.id))}>{el.type==='image'?<ImageIcon/>:el.type==='circle'?<Circle/>:el.type==='button'?<MousePointer2/>:el.type==='text'?<Type/>:<Square/>}{el.label||el.type}</button>)}</aside>
       <main className="editor-stage"><div className="editor-stage-head"><span>ARTBOARD / {viewport==="desktop"?"1440":viewport==="tablet"?"768":"390"} × {viewport==="mobile"?"844":"900"}</span><div className="arc-editor-history"><button title="Desktop" onClick={()=>setViewport("desktop")}><Monitor size={14}/></button><button title="Tablet" onClick={()=>setViewport("tablet")}><Tablet size={14}/></button><button title="Mobile" onClick={()=>setViewport("mobile")}><Smartphone size={14}/></button><button title="Undo" disabled={!history.length} onClick={undo}><Undo2 size={14}/></button><button title="Redo" disabled={!future.length} onClick={redo}><Redo2 size={14}/></button><button title="Export SVG" onClick={exportSvg}><Download size={14}/></button><span>{elements.length} layers</span></div></div><div className="editor-canvas-wrap arc-editor-canvas-wrap"><div className={"editor-canvas arc-editor-canvas arc-viewport-"+viewport} style={{background}} onPointerMove={onPointerMove} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)} onClick={()=>setSelected('')}>
         {elements.map(el=>{
