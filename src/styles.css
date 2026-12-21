@@ -453,3 +453,10 @@
 .arc-constraint-grid label{display:block;min-width:0;color:#93a394;font-size:8px;letter-spacing:.55px;line-height:1.5}
 .arc-constraint-grid select{width:100%;min-width:0;margin:5px 0 0;padding:8px 5px;font-size:10px}
 @media(max-width:700px){.arc-constraint-grid label{font-size:9px}.arc-constraint-grid select{font-size:11px}}
+
+
+/* Live component instance controls */
+.arc-instance-variant{display:grid;gap:6px;margin:10px 0 14px;padding:10px;border:1px solid rgba(180,255,69,.2);border-radius:9px;background:rgba(180,255,69,.045)}
+.arc-instance-variant label{font-size:9px;letter-spacing:.8px;color:#c4e99d}
+.arc-instance-variant select{width:100%;min-width:0;padding:8px;background:#101a13;color:#eaf2eb;border:1px solid rgba(180,255,69,.2);border-radius:7px;font-size:10px}
+.arc-instance-variant small{font-size:9px;line-height:1.5;color:#91a195}
