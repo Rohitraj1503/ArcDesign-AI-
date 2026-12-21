@@ -347,46 +347,68 @@ function DesignEditor({project,onBack,onSave}) {
 function ArcAIStudio({onBack,onGenerate}) {
   const [prompt,setPrompt]=useState('');
   const [busy,setBusy]=useState(false);
+  const [variationBusy,setVariationBusy]=useState(false);
   const [error,setError]=useState('');
   const [target,setTarget]=useState('desktop');
   const [referenceImage,setReferenceImage]=useState(null);
   const [referencePreview,setReferencePreview]=useState('');
+  const [concepts,setConcepts]=useState([]);
   const [messages,setMessages]=useState([{role:'assistant',text:'Describe the website, app or dashboard you want to create. I’ll turn your prompt into an editable first design.'}]);
   const examples=['A premium skincare ecommerce homepage with soft beige colors','A dark SaaS analytics dashboard with charts and KPI cards','A travel booking mobile app with destination cards'];
-  const createVariation=style=>{const base=prompt.trim()||'Create a polished modern product interface';setPrompt(base+' Create a distinctly different visual variation using a '+style+' art direction. Keep the content purpose but change composition, typography, color palette and component arrangement.');};
+  const buildProject=(design,label='AI concept')=>({id:Date.now()+Math.floor(Math.random()*100000),name:design.name||label,type:'AI generated interface',updated:'Generated just now',tone:'project-lime',kind:'AI',viewport:target,title:design.title||'Your idea, made real.',subtitle:design.subtitle||'A design created from your prompt.',background:design.background||'#101b14',accent:design.accent||'#b4ff45',elements:[{id:'ai-heading-'+Date.now(),type:'text',label:'Hero heading',text:design.title||'Your idea, made real.',x:target==='mobile'?7:7,y:target==='mobile'?12:28,width:target==='mobile'?86:46,height:target==='mobile'?13:23,color:design.textColor||'#202820',fontSize:target==='mobile'?30:48,fontWeight:750}, {id:'ai-copy-'+Date.now(),type:'text',label:'Supporting copy',text:design.subtitle||'A design created from your prompt.',x:7,y:target==='mobile'?29:54,width:target==='mobile'?86:38,height:target==='mobile'?9:10,color:design.textColor||'#59665e',fontSize:target==='mobile'?13:15,fontWeight:400}, ...(Array.isArray(design.elements)?design.elements:[])]});
+  const requestDesign=async(value,style='')=>{
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session)throw new Error('Please log in again before generating a design.');
+    const brief=style?value+'\\n\\nART DIRECTION: '+style+'. Create a genuinely different composition and visual system, not just a color swap.':value;
+    const {data,error:fnError}=await supabase.functions.invoke('generate-design',{body:{prompt:brief,viewport:target,referenceImage}});
+    if(fnError)throw fnError;
+    if(!data?.design)throw new Error(data?.error||'The AI returned an empty design. Try a more detailed prompt.');
+    return data.design;
+  };
   const send=async()=>{
     const value=prompt.trim();
-    if(!value||busy)return;
-    setBusy(true);setError('');
-    setMessages(m=>[...m,{role:'user',text:value},{role:'assistant',text:'Designing your first canvas…'}]);
+    if(!value||busy||variationBusy)return;
+    setBusy(true);setError('');setConcepts([]);
+    setMessages(m=>[...m,{role:'user',text:value},{role:'assistant',text:'Designing your editable canvas…'}]);
     setPrompt('');
     try{
       if(!isSupabaseConfigured)throw new Error('Supabase is not configured. Add your VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel.');
-      const {data:{session}}=await supabase.auth.getSession();
-      if(!session)throw new Error('Please log in again before generating a design.');
-      const {data,error:fnError}=await supabase.functions.invoke('generate-design',{body:{prompt:value,viewport:target,referenceImage}});
-      if(fnError)throw fnError;
-      if(!data?.design)throw new Error(data?.error||'The AI returned an empty design. Please try a more detailed prompt.');
-      const design=data.design;
-      const project={id:Date.now(),name:design.name||'AI generated design',type:'AI generated interface',updated:'Generated just now',tone:'project-lime',kind:'AI',viewport:target,title:design.title||'Your idea, made real.',subtitle:design.subtitle||'A design created from your prompt.',background:design.background||'#101b14',accent:design.accent||'#b4ff45',elements:[{id:'ai-heading-'+Date.now(),type:'text',label:'Hero heading',text:design.title||'Your idea, made real.',x:target==='mobile'?7:7,y:target==='mobile'?12:28,width:target==='mobile'?86:46,height:target==='mobile'?13:23,color:design.textColor||'#202820',fontSize:target==='mobile'?30:48,fontWeight:750}, {id:'ai-copy-'+Date.now(),type:'text',label:'Supporting copy',text:design.subtitle||'A design created from your prompt.',x:7,y:target==='mobile'?29:54,width:target==='mobile'?86:38,height:target==='mobile'?9:10,color:design.textColor||'#59665e',fontSize:target==='mobile'?13:15,fontWeight:400}, ...(Array.isArray(design.elements)?design.elements:[])]};
-      setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'Your first design is ready. I’ve created editable canvas layers from your prompt.'}]);
-      onGenerate(project);
+      const design=await requestDesign(value);
+      setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'Your design is ready. The canvas contains editable layers, image descriptions and real button components.'}]);
+      onGenerate(buildProject(design));
     }catch(err){
       const message=err?.message||'Design generation failed. Please try again.';
       setError(message);
       setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'I couldn’t generate the design yet. Check the setup and try again.'}]);
     }finally{setBusy(false);}
   };
+  const exploreDirections=async()=>{
+    const value=prompt.trim();
+    if(!value||busy||variationBusy)return;
+    if(!isSupabaseConfigured){setError('Connect Supabase and sign in to generate concepts.');return;}
+    setVariationBusy(true);setError('');setConcepts([]);
+    setMessages(m=>[...m,{role:'user',text:'Explore three distinct visual directions for: '+value},{role:'assistant',text:'Creating three art directions in parallel…'}]);
+    try{
+      const directions=[{name:'Editorial',style:'Editorial art direction: refined typography, asymmetric grid, strong whitespace, magazine-inspired hierarchy and restrained palette.'},{name:'Bold',style:'Bold experimental art direction: expressive oversized typography, confident contrast, dynamic geometry and energetic composition.'},{name:'Luxury',style:'Premium luxury art direction: sophisticated serif/sans pairing, elegant spacing, tactile neutral palette and polished details.'}];
+      const results=await Promise.all(directions.map(async direction=>({name:direction.name,design:await requestDesign(value,direction.style)})));
+      setConcepts(results);
+      setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'Three distinct directions are ready. Choose one to open it as a fully editable project.'}]);
+    }catch(err){
+      setError(err?.message||'Could not generate all directions. Try again.');
+      setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'The concept set could not be completed. You can still generate one design.'}]);
+    }finally{setVariationBusy(false);}
+  };
+  const createVariation=style=>{const base=prompt.trim()||'Create a polished modern product interface';setPrompt(base+' Create a distinctly different visual variation using a '+style+' art direction. Keep the content purpose but change composition, typography, color palette and component arrangement.');setConcepts([]);};
   return <div className="arc-ai-studio">
-    <header className="arc-ai-top"><button onClick={onBack}><ArrowLeft size={16}/> Workspace</button><div><span className="arc-ai-live-dot"/> New AI design <small>{busy?'Generating':'Ready'}</small></div><span className="arc-ai-save" style={{opacity:.65}}>Gemini powered</span></header>
+    <header className="arc-ai-top"><button onClick={onBack}><ArrowLeft size={16}/> Workspace</button><div><span className="arc-ai-live-dot"/><span>New AI design</span><small>{busy||variationBusy?'Generating':'Ready'}</small></div><span className="arc-ai-save" style={{opacity:.65}}>Gemini powered</span></header>
     <div className="arc-ai-body">
-      <aside className="arc-ai-chat"><div className="arc-ai-chat-head"><span className="arc-ai-mark"><Sparkles size={17}/></span><div><b>ArcDesign AI</b><small>Prompt to editable design</small></div><button onClick={()=>{setMessages([{role:'assistant',text:'Start with a description. What should we create?'}]);setError('')}}><Plus size={16}/></button></div>
+      <aside className="arc-ai-chat"><div className="arc-ai-chat-head"><span className="arc-ai-mark"><Sparkles size={17}/></span><div><b>ArcDesign AI</b><small>Prompt to editable design</small></div><button onClick={()=>{setMessages([{role:'assistant',text:'Start with a description. What should we create?'}]);setError('');setConcepts([])}}><Plus size={16}/></button></div>
         <div className="arc-ai-thread">{messages.map((m,i)=><div className={'arc-ai-message '+m.role} key={i}><span>{m.role==='assistant'?'ARC AI':'YOU'}</span><p>{m.text}</p></div>)}</div>
-        <div className="arc-ai-composer"><textarea value={prompt} maxLength={1800} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())} placeholder="Describe your website, app or dashboard…"/><div><small>{prompt.length}/1800 · Shift + Enter for a new line</small><label className="arc-reference-upload">{referencePreview?'Replace reference':'Add screenshot / reference'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){setError('Reference image must be under 5 MB.');return;}const reader=new FileReader();reader.onload=()=>{const raw=String(reader.result||'');const [meta,data]=raw.split(',');setReferenceImage({mimeType:meta.match(/data:(.*?);base64/)?.[1]||file.type,data});setReferencePreview(raw);};reader.readAsDataURL(file);}}/></label><button disabled={!prompt.trim()||busy} onClick={send}>{busy?<span className="spinner"/>:<ArrowUpRight size={16}/>}</button></div>{referencePreview&&<div className="arc-reference-preview"><img src={referencePreview} alt="Design reference"/><button onClick={()=>{setReferenceImage(null);setReferencePreview('')}}>Remove reference</button></div>}{error&&<p className="arc-ai-error">{error}</p>}</div>
+        <div className="arc-ai-composer"><textarea value={prompt} maxLength={1800} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())} placeholder="Describe your website, app or dashboard…"/><div><small>{prompt.length}/1800 · Shift + Enter for a new line</small><label className="arc-reference-upload">{referencePreview?'Replace reference':'Add screenshot / reference'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){setError('Reference image must be under 5 MB.');return;}const reader=new FileReader();reader.onload=()=>{const raw=String(reader.result||'');const [meta,data]=raw.split(',');setReferenceImage({mimeType:meta.match(/data:(.*?);base64/)?.[1]||file.type,data});setReferencePreview(raw);};reader.readAsDataURL(file);}}/></label><button disabled={!prompt.trim()||busy||variationBusy} onClick={send}>{busy?<span className="spinner"/>:<ArrowUpRight size={16}/>}</button></div>{referencePreview&&<div className="arc-reference-preview"><img src={referencePreview} alt="Design reference"/><button onClick={()=>{setReferenceImage(null);setReferencePreview('')}}>Remove reference</button></div>}{error&&<p className="arc-ai-error">{error}</p>}</div>
       </aside>
-      <main className="arc-ai-preview-area"><div className="arc-ai-preview-toolbar"><div><span>START WITH A PROMPT</span><b>Your next idea starts here</b></div><div className="arc-ai-target"><button onClick={()=>createVariation("editorial minimal")}>Editorial</button><button onClick={()=>createVariation("bold experimental")}>Bold</button><button onClick={()=>createVariation("premium luxury")}>Luxury</button></div><div className="arc-ai-target"><button className={target==="desktop"?"active":""} onClick={()=>setTarget("desktop")}><Monitor size={14}/> Web</button><button className={target==="mobile"?"active":""} onClick={()=>setTarget("mobile")}><Smartphone size={14}/> Mobile</button></div></div>
-        <div className="arc-ai-canvas"><div className="arc-ai-empty-state"><span><WandSparkles size={27}/></span><h2>What should we create?</h2><p>Describe the product, layout, colors and style. Gemini will generate a structured design that opens in your editable canvas.</p><div className="arc-ai-example-list">{examples.map(x=><button key={x} onClick={()=>setPrompt(x)}>{x}<ArrowUpRight size={13}/></button>)}</div>{busy&&<div className="arc-ai-generating"><span className="spinner"/> Building your design with Gemini…</div>}</div></div>
-        <div className="arc-ai-preview-foot"><span><span className="arc-ai-live-dot"/> Gemini design generation</span><span>Editable canvas output</span></div>
+      <main className="arc-ai-preview-area"><div className="arc-ai-preview-toolbar"><div><span>AI ART DIRECTION</span><b>Explore your next idea</b></div><div className="arc-ai-target"><button onClick={()=>createVariation("editorial minimal")}>Editorial</button><button onClick={()=>createVariation("bold experimental")}>Bold</button><button onClick={()=>createVariation("premium luxury")}>Luxury</button></div><div className="arc-ai-target"><button className={target==="desktop"?"active":""} onClick={()=>setTarget("desktop")}><Monitor size={14}/> Web</button><button className={target==="mobile"?"active":""} onClick={()=>setTarget("mobile")}><Smartphone size={14}/> Mobile</button></div><button className="arc-ai-explore-btn" disabled={!prompt.trim()||busy||variationBusy} onClick={exploreDirections}>{variationBusy?<><span className="spinner"/> Exploring</>:<><Sparkles size={14}/> Explore 3 directions</>}</button></div>
+        <div className="arc-ai-canvas">{concepts.length? <div className="arc-ai-concept-grid">{concepts.map((item,index)=><article className="arc-ai-concept" key={item.name}><div className="arc-ai-concept-preview" style={{background:item.design.background||'#101b14',color:item.design.textColor||'#eff6ef'}}><span>{item.name.toUpperCase()} DIRECTION</span><h3>{item.design.title}</h3><p>{item.design.subtitle}</p><i style={{background:item.design.accent||'#b4ff45'}}/></div><div className="arc-ai-concept-meta"><b>{item.name}</b><small>{(item.design.elements||[]).length} editable layers · {target}</small><button onClick={()=>onGenerate(buildProject(item.design,item.name+' concept'))}>Open in editor <ArrowUpRight size={13}/></button></div></article>)}</div>:<div className="arc-ai-empty-state"><span><WandSparkles size={27}/></span><h2>What should we create?</h2><p>Describe the product, layout, colors and style. Generate one design or explore three different art directions before opening an editable canvas.</p><div className="arc-ai-example-list">{examples.map(x=><button key={x} onClick={()=>setPrompt(x)}>{x}<ArrowUpRight size={13}/></button>)}</div>{(busy||variationBusy)&&<div className="arc-ai-generating"><span className="spinner"/> {variationBusy?'Creating three design directions…':'Building your design with Gemini…'}</div>}</div>}</div>
+        <div className="arc-ai-preview-foot"><span><span className="arc-ai-live-dot"/> Gemini design generation</span><span>{concepts.length?concepts.length+' directions ready':'Editable canvas output'}</span></div>
       </main>
     </div>
   </div>;
