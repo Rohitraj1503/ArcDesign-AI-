@@ -122,6 +122,24 @@ serve(async (req) => {
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) throw new Error("GEMINI_API_KEY is not configured in Supabase Edge Function secrets.");
 
+    if (mode === "critique") {
+      const design = currentDesign && typeof currentDesign === "object" ? currentDesign : {};
+      const critiquePrompt = `You are ArcDesign AI's principal design reviewer. Critique this editable interface for visual hierarchy, layout balance, spacing rhythm, typography, accessibility, responsive behavior, consistency and conversion clarity. Be specific and constructive. Do not invent properties that are not present. Return: an overall score out of 100, a concise verdict, the top 5 prioritized findings with severity (critical/high/medium/low), evidence from the supplied layers, and an actionable fix for each. End with the 3 highest-impact changes to make first.\n\nVIEWPORT: ${viewport}\nDESIGN JSON:\n${JSON.stringify(design).slice(0, 24000)}\n\nUSER FOCUS: ${prompt.trim()}`;
+      const review = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: critiquePrompt }] }], generationConfig: { responseMimeType: "text/plain", temperature: 0.35, maxOutputTokens: 1800 } })
+      });
+      const reviewPayload = await review.json();
+      if (!review.ok) {
+        console.error("Gemini critique error", review.status, reviewPayload?.error?.message);
+        return new Response(JSON.stringify({ error: reviewPayload?.error?.message || "Arc Critic could not review this design." }), { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const critique = reviewPayload?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim();
+      if (!critique) throw new Error("Arc Critic returned an empty review. Please try again.");
+      return new Response(JSON.stringify({ critique }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const selectedIds = Array.isArray(currentDesign?.selectedLayerIds) ? currentDesign.selectedLayerIds.map((id: unknown) => String(id)) : [];
     const refinementContext = mode === "refine" ? "\n\nCURRENT DESIGN JSON (source of truth):\n" + JSON.stringify(currentDesign || {}) + "\n\nEDITING RULES:\n- Treat the current design as an existing document, not a blank canvas.\n- Preserve every existing layer and its id unless the user explicitly asks to remove or replace it.\n- Keep existing content, colors, geometry, responsive overrides and positions that the command does not ask to change.\n- If the request refers to the selected layer(s), prioritize only ids in selectedLayerIds; do not restyle unrelated layers.\n- For a local change, return the complete document but keep every untouched layer byte-for-byte equivalent in meaning and reuse its exact id.\n- Reuse the exact id for each modified existing layer. Add new layers without an id. Never invent replacement ids for existing layers.\n- Preserve responsive layout data and designTokens unless explicitly asked to change them.\n- Do not silently delete, rename or reposition unrelated layers." : "";
     let instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. ${mode === "refine" ? "Refine the current editable design according to this instruction:" : "Create a production-quality, visually polished website or app first screen from this brief:"} ${prompt.trim()}${refinementContext}.
