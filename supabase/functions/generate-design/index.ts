@@ -90,7 +90,7 @@ serve(async (req) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
-    const { prompt } = await req.json();
+    const { prompt, currentDesign, mode = "generate", viewport = "desktop" } = await req.json();
     if (typeof prompt !== "string" || prompt.trim().length < 12) {
       return new Response(JSON.stringify({ error: "Describe your design in at least 12 characters." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -103,10 +103,10 @@ serve(async (req) => {
     const instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. Create a production-quality, visually polished website or app first screen from this brief: ${prompt.trim()}.
 
 ARTBOARD AND COMPOSITION
-- Design for a 1440x900 desktop artboard. The renderer already provides the hero title and subtitle in the upper-left area, so do NOT duplicate the title or subtitle as layers.
+- Design for the requested viewport: desktop 1440x900, tablet 768x900, or mobile 390x844. For mobile, use a single-column vertical composition, large readable text, full-width cards and stacked actions; do not use desktop two-column positioning. The renderer may already provide a hero title and subtitle; avoid duplicating them unless needed to improve the design.
 - Create 10–14 additional layers that make the page look like a real designed product, not a blank poster: navigation, logo, category labels, primary and secondary buttons, product photography, product cards, feature rows, ratings, price, trust badges and footer details as appropriate to the brief.
 - Use a clear grid, consistent alignment, generous whitespace and intentional visual hierarchy. Keep all x/y/width/height values within 0–100 and avoid accidental overlap.
-- Put the main product or hero image on the right half (x around 52–65, width 28–36, height 45–58). Put navigation across the top. Place CTA and supporting copy below the hero. Add smaller details in balanced rows/cards.
+- Desktop: place main product image on right half, navigation across top, and CTA below hero. Mobile: place image below heading/copy and use full-width stacked sections. Add smaller details in balanced rows/cards.
 - Use image layers for actual photography. For a skincare/beauty brief, imageQuery MUST describe skincare bottles, serum packaging or botanical cosmetics; do not use abstract technology imagery.
 - Use text layers for every visible label/button/card title. Keep each text layer concise (1–6 words), use fontSize 12–36 and fontWeight 400–800, and set its color for strong contrast against its background.
 - Use shape layers for card backgrounds and button backgrounds; use circle only for deliberate decorative details.
