@@ -110,6 +110,10 @@ Apply the SQL migration in `supabase/migrations/202612210001_create_arcdesign_pr
 - Export SVG, PNG, standalone HTML and React JSX.
 - Export/import portable `.arcdesign.json` project backups.
 - Independent per-layer desktop, tablet and mobile overrides.
+- Responsive anchoring constraints: left, right, center and stretch horizontally; top, bottom, center and stretch vertically.
+- Reusable component insertion remaps internal group IDs and prototype links so inserted copies remain independent.
+- Project design tokens for colors and typography, with apply-to-selection and version-history support.
+- AI refinement context includes the selected layers, active viewport and project design tokens; omitted layer properties are preserved during normalization.
 - Save and restore named design versions, including page state and design comments.
 - Layer-linked design comments with resolve/reopen actions.
 - Reusable local image asset library for images used across projects.
