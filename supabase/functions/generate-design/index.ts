@@ -29,9 +29,11 @@ const schema = {
           height: { type: "NUMBER" },
           color: { type: "STRING" },
           opacity: { type: "NUMBER" },
-          imageQuery: { type: "STRING" }
+          imageQuery: { type: "STRING" },
+          fontSize: { type: "NUMBER", description: "Text size in pixels, 12 to 64" },
+          fontWeight: { type: "NUMBER", description: "Font weight, 400 to 800" }
         },
-        required: ["type", "label", "text", "x", "y", "width", "height", "color", "opacity", "imageQuery"]
+        required: ["type", "label", "text", "x", "y", "width", "height", "color", "opacity", "imageQuery", "fontSize", "fontWeight"]
       }
     }
   },
@@ -51,6 +53,7 @@ function imageFor(query: unknown) {
   if (q.includes("food") || q.includes("restaurant") || q.includes("coffee") || q.includes("cafe")) return "https://images.unsplash.com/photo-1546549032-9571cd6b27df?auto=format&fit=crop&w=1200&q=85";
   if (q.includes("travel") || q.includes("landscape") || q.includes("destination") || q.includes("hotel")) return "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85";
   if (q.includes("interior") || q.includes("architecture") || q.includes("home") || q.includes("furniture")) return "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85";
+  if (q.includes("skin") || q.includes("beauty") || q.includes("cosmetic") || q.includes("serum") || q.includes("skincare")) return "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=1200&q=85";
   if (q.includes("watch") || q.includes("product") || q.includes("ecommerce") || q.includes("shop")) return "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85";
   return "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85";
 }
@@ -67,6 +70,8 @@ function cleanDesign(raw: any) {
     height: clamp(el?.height, 5, 80, 16),
     color: hex(el?.color, "#b4ff45"),
     opacity: clamp(el?.opacity, 0, 100, 100),
+    fontSize: clamp(el?.fontSize, 12, 64, 20),
+    fontWeight: clamp(el?.fontWeight, 400, 800, 500),
     fit: "cover",
     src: el?.type === "image" ? imageFor(el?.imageQuery) : ""
   }));
@@ -95,8 +100,19 @@ serve(async (req) => {
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) throw new Error("GEMINI_API_KEY is not configured in Supabase Edge Function secrets.");
 
-    const instruction = `You are ArcDesign AI, a senior UI/UX designer. Create a polished, visually coherent first-screen website or app design based on this user brief: ${prompt.trim()}.
-Return a structured design for a 1440x900 artboard. The fixed canvas renderer already displays a hero heading, supporting text and a decorative accent, so add up to 12 additional useful layers that complement the hero and show a convincing interface: navigation, cards, buttons, image frames, metrics, labels or supporting sections. Use x/y/width/height percentages (0-100) relative to the canvas. Keep layers within the artboard and avoid overlap unless intentional. For image layers, set imageQuery to a concise search phrase and text to empty; for other layers imageQuery must be empty. For text layers, put visible copy in text. Use tasteful typography hierarchy, strong spacing, accessible contrast, a consistent palette and realistic concise copy. Do not include HTML, CSS, scripts, SVG or markdown. Return only the requested schema.`;
+    const instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. Create a production-quality, visually polished website or app first screen from this brief: ${prompt.trim()}.
+
+ARTBOARD AND COMPOSITION
+- Design for a 1440x900 desktop artboard. The renderer already provides the hero title and subtitle in the upper-left area, so do NOT duplicate the title or subtitle as layers.
+- Create 10–14 additional layers that make the page look like a real designed product, not a blank poster: navigation, logo, category labels, primary and secondary buttons, product photography, product cards, feature rows, ratings, price, trust badges and footer details as appropriate to the brief.
+- Use a clear grid, consistent alignment, generous whitespace and intentional visual hierarchy. Keep all x/y/width/height values within 0–100 and avoid accidental overlap.
+- Put the main product or hero image on the right half (x around 52–65, width 28–36, height 45–58). Put navigation across the top. Place CTA and supporting copy below the hero. Add smaller details in balanced rows/cards.
+- Use image layers for actual photography. For a skincare/beauty brief, imageQuery MUST describe skincare bottles, serum packaging or botanical cosmetics; do not use abstract technology imagery.
+- Use text layers for every visible label/button/card title. Keep each text layer concise (1–6 words), use fontSize 12–36 and fontWeight 400–800, and set its color for strong contrast against its background.
+- Use shape layers for card backgrounds and button backgrounds; use circle only for deliberate decorative details.
+- Choose a cohesive palette appropriate to the brief. For a light beige design, use dark charcoal/olive text (never white text on cream). For a dark design, use near-white text. The background, accent, and every text color must have accessible contrast.
+- The result should resemble a polished Figma-designed landing page with realistic content and a deliberate visual system. Do not return a sparse composition, generic floating circle, random blocks, or repeated placeholder text.
+- Return only valid JSON matching the supplied schema. No HTML, CSS, scripts, SVG or markdown.`;
 
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
       method: "POST",
