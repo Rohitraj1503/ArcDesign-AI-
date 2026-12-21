@@ -711,3 +711,12 @@
 .arc-share-manager article small,.arc-share-manager p{color:#91a195;font-size:9px}
 .arc-share-manager article .revoke{border-color:rgba(255,120,120,.25);color:#ffaaaa}
 @media(max-width:700px){.arc-share-manager{margin:0 10px 10px}.arc-share-manager article{flex-wrap:wrap}}
+
+.arc-invite-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}
+.arc-invite-panel>div{grid-column:1/-1}
+.arc-invite-panel input,.arc-invite-panel select{min-width:0;width:100%;padding:9px 10px;border:1px solid rgba(180,255,69,.2);border-radius:7px;background:#0b120d;color:#e7f0e8;font-size:11px}
+.arc-invite-panel>button{padding:9px 13px;border:1px solid rgba(180,255,69,.3);border-radius:7px;background:#b4ff45;color:#101810;font-size:10px;font-weight:700}
+.arc-invite-panel>button:disabled{opacity:.45;cursor:not-allowed}
+.arc-invite-panel>small{grid-column:1/-1;color:#91a195;font-size:9px}
+.arc-invite-trigger{padding:6px 9px;border:1px solid rgba(180,255,69,.22);border-radius:6px;background:rgba(180,255,69,.08);color:#c7ef83;font-size:10px}
+@media(max-width:700px){.arc-invite-panel{grid-template-columns:1fr}.arc-invite-panel>div,.arc-invite-panel>small{grid-column:1}}
