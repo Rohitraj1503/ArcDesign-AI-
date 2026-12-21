@@ -147,11 +147,13 @@ function DesignEditor({project,onBack,onSave}) {
   const [viewport,setViewport]=useState(project.viewport||'desktop');
   const [selected,setSelected]=useState('hero');
   const [selectedIds,setSelectedIds]=useState(['hero']);
-  const [componentLibrary,setComponentLibrary]=useState(()=>{try{return JSON.parse(localStorage.getItem('arcdesign-component-library')||'[]')}catch{return []}});
+  const [componentLibrary,setComponentLibrary]=useState(()=>Array.isArray(project.componentLibrary)?project.componentLibrary:(()=>{try{return JSON.parse(localStorage.getItem('arcdesign-component-library')||'[]')}catch{return []}})());
   useEffect(()=>{try{localStorage.setItem('arcdesign-component-library',JSON.stringify(componentLibrary))}catch{}},[componentLibrary]);
-  const [assetLibrary,setAssetLibrary]=useState(()=>{try{return JSON.parse(localStorage.getItem('arcdesign-assets')||'[]')}catch{return []}});
+  const [assetLibrary,setAssetLibrary]=useState(()=>Array.isArray(project.assetLibrary)?project.assetLibrary:(()=>{try{return JSON.parse(localStorage.getItem('arcdesign-assets')||'[]')}catch{return []}})());
+  const [assetQuery,setAssetQuery]=useState('');
+  const [assetBusy,setAssetBusy]=useState(false);
   useEffect(()=>{try{localStorage.setItem('arcdesign-assets',JSON.stringify(assetLibrary))}catch{}},[assetLibrary]);
-  const saveSelectedImageAsset=()=>{if(selectedElement?.type!=='image'||!selectedElement.src)return;const asset={id:'asset-'+Date.now(),name:selectedElement.label||'Image asset',src:selectedElement.src,fit:selectedElement.fit||'cover',createdAt:new Date().toISOString()};setAssetLibrary(items=>[asset,...items.filter(item=>item.src!==asset.src)].slice(0,40));setAiMessage('Image saved to your local asset library.');};
+  const saveSelectedImageAsset=()=>{if(selectedElement?.type!=='image'||!selectedElement.src)return;const asset={id:'asset-'+Date.now(),name:selectedElement.label||'Image asset',src:selectedElement.src,fit:selectedElement.fit||'cover',createdAt:new Date().toISOString()};setAssetLibrary(items=>[asset,...items.filter(item=>item.src!==asset.src)].slice(0,40));setAiMessage('Image saved to this project asset library.');};
   const useImageAsset=asset=>{if(selectedElement?.type==='image'){update(selectedElement.id,{src:asset.src,fit:asset.fit||'cover'});setAiMessage('Asset applied to selected image layer.');}else{const id='image-'+Date.now();commitElements([...elements,{id,type:'image',label:asset.name||'Image asset',src:asset.src,x:35,y:30,width:30,height:35,fit:asset.fit||'cover'}]);setSelected(id);setSelectedIds([id]);}};
   const [clipboard,setClipboard]=useState([]);
   const [saved,setSaved]=useState(false);
@@ -202,7 +204,7 @@ function DesignEditor({project,onBack,onSave}) {
   const addComment=()=>{const message=commentDraft.trim();if(!message)return;setComments(items=>[{id:'comment-'+Date.now(),elementId:selected||null,text:message,createdAt:new Date().toISOString(),resolved:false},...items]);setCommentDraft('');};
   const toggleComment=id=>setComments(items=>items.map(item=>item.id===id?{...item,resolved:!item.resolved}:item));
   const deleteComment=id=>setComments(items=>items.filter(item=>item.id!==id));
-  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,comments,designTokens,updated:'Autosaved'});setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions,comments,designTokens]);
+  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,comments,designTokens,componentLibrary,assetLibrary,updated:'Autosaved'});setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions,comments,designTokens,componentLibrary,assetLibrary]);
   const createVersion=()=>{const versionPages=pages.map(page=>page.id===activePageId?{...page,elements:JSON.parse(JSON.stringify(elements)),background,accent}:page);const snapshot={id:'version-'+Date.now(),label:'Version '+(versions.length+1),createdAt:new Date().toISOString(),name,background,accent,elements:JSON.parse(JSON.stringify(elements)),pages:JSON.parse(JSON.stringify(versionPages)),activePageId,comments:JSON.parse(JSON.stringify(comments)),designTokens:JSON.parse(JSON.stringify(designTokens))};setVersions(items=>[snapshot,...items].slice(0,30));setAiMessage('Version saved to this project.');};
   const restoreVersion=version=>{setName(version.name);setBackground(version.background);setAccent(version.accent);setElements(version.elements||[]);if(version.pages?.length)setPages(version.pages);if(version.activePageId)setActivePageId(version.activePageId);if(Array.isArray(version.comments))setComments(version.comments);if(version.designTokens)setDesignTokens(current=>({...current,...version.designTokens}));setSelected('');setSelectedIds([]);setHistory([]);setFuture([]);setAiMessage('Restored '+version.label+'. Save the project to keep this version.');};
   const [aiBusy,setAiBusy]=useState(false);
@@ -275,7 +277,7 @@ function DesignEditor({project,onBack,onSave}) {
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><rect width="1440" height="900" fill="'+esc(background)+'"/>'+nodes+'</svg>';
     const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));const a=document.createElement('a');a.href=url;a.download=(name||'arcdesign').replace(/[^a-z0-9-_]/gi,'-')+'.svg';a.click();URL.revokeObjectURL(url);
   };
-  const save=()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,comments,updated:'Saved just now'});setPages(allPages);setSaved(true);window.setTimeout(()=>setSaved(false),1600)};
+  const save=()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,comments,designTokens,componentLibrary,assetLibrary,updated:'Saved just now'});setPages(allPages);setSaved(true);window.setTimeout(()=>setSaved(false),1600)};
   const onPointerDown=(event,el)=>{
     event.stopPropagation();if(event.shiftKey){setSelectedIds(ids=>ids.includes(String(el.id))?ids.filter(id=>id!==String(el.id)):[...ids,String(el.id)]);}else if(!selectedIds.includes(String(el.id))){setSelectedIds([String(el.id)]);}setSelected(String(el.id));
     const rect=event.currentTarget.parentElement.getBoundingClientRect();
@@ -299,9 +301,28 @@ function DesignEditor({project,onBack,onSave}) {
   const applyAutoLayout=axis=>{const chosen=elements.filter(el=>selectedIds.includes(String(el.id))).sort((a,b)=>(axis==='horizontal'?(a.x||0):(a.y||0))-(axis==='horizontal'?(b.x||0):(b.y||0)));if(chosen.length<2)return;const groupId='auto-'+Date.now(),gap=2,startX=Math.min(...chosen.map(el=>el.x||0)),startY=Math.min(...chosen.map(el=>el.y||0));commitElements(elements.map(el=>selectedIds.includes(String(el.id))?{...el,groupId,autoLayout:{axis,gap,startX,startY,order:chosen.findIndex(item=>String(item.id)===String(el.id))}}:el));};
   const getLayerLayout=el=>{const responsive=el.responsive?.[viewport]||{};if(el.autoLayout){const group=elements.filter(item=>item.groupId===el.groupId&&item.autoLayout?.axis===el.autoLayout.axis).sort((a,b)=>(a.autoLayout.order??0)-(b.autoLayout.order??0));let cursor=el.autoLayout.axis==='horizontal'?el.autoLayout.startX:el.autoLayout.startY;for(const item of group){if(String(item.id)===String(el.id))break;const shownItem={...item,...(item.responsive?.[viewport]||{})};cursor+=(el.autoLayout.axis==='horizontal'?(shownItem.width||0):(shownItem.height||0))+(el.autoLayout.gap??2);}const computed=el.autoLayout.axis==='horizontal'?{x:cursor,y:el.autoLayout.startY}:{x:el.autoLayout.startX,y:cursor};return {...el,...responsive,x:responsive.x??computed.x,y:responsive.y??computed.y};}const width=viewport==='mobile'?390:viewport==='tablet'?768:1440,height=viewport==='mobile'?844:900,baseW=1440,baseH=900,base={...el,...responsive};const horizontal=el.constraints?.horizontal||'left',vertical=el.constraints?.vertical||'top';const left=(el.x||0)*baseW/100,right=baseW-left-(el.width||10)*baseW/100,top=(el.y||0)*baseH/100,bottom=baseH-top-(el.height||8)*baseH/100;let x=left/width*100,w=(el.width||10)*baseW/width,h=(el.height||8)*baseH/height,y=top/height*100;if(horizontal==='right')x=(width-right-(el.width||10)*baseW/100)/width*100;else if(horizontal==='center')x=(width/2-(el.width||10)*baseW/200)/width*100;else if(horizontal==='stretch'){x=left/width*100;w=(width-left-right)/width*100;}if(vertical==='bottom')y=(height-bottom-(el.height||8)*baseH/100)/height*100;else if(vertical==='center')y=(height/2-(el.height||8)*baseH/200)/height*100;else if(vertical==='stretch'){y=top/height*100;h=(height-top-bottom)/height*100;}return {...el,x:responsive.x??x,y:responsive.y??y,width:responsive.width??w,height:responsive.height??h,...responsive};};
   const resizeStart=(event,el,corner)=>{event.stopPropagation();event.preventDefault();const rect=event.currentTarget.parentElement.parentElement.getBoundingClientRect();const shown={...el,...(el.responsive?.[viewport]||{})};setHistory(items=>[...items.slice(-39),elements]);setFuture([]);setDrag({mode:'resize',corner,id:el.id,x:event.clientX,y:event.clientY,left:shown.x||0,top:shown.y||0,width:shown.width||20,height:shown.height||10,rect});};
-  const upload=(id,file)=>{
+  const upload=async(id,file)=>{
     if(!file||!file.type.startsWith('image/'))return;
-    const reader=new FileReader();reader.onload=()=>update(id,{src:String(reader.result),label:file.name||'Image'});reader.readAsDataURL(file);
+    if(file.size>12*1024*1024){setAiMessage('Please choose an image smaller than 12 MB.');return;}
+    setAssetBusy(true);
+    try{
+      let src='';
+      const {data:{session}}=isSupabaseConfigured?await supabase.auth.getSession():{data:{session:null}};
+      if(isSupabaseConfigured&&session?.user?.id){
+        const safeName=(file.name||'image').replace(/[^a-z0-9._-]/gi,'-');
+        const path=`${session.user.id}/${project.id}/${Date.now()}-${safeName}`;
+        const {error}=await supabase.storage.from('arcdesign-assets').upload(path,file,{upsert:false,contentType:file.type,cacheControl:'3600'});
+        if(error)throw error;
+        src=supabase.storage.from('arcdesign-assets').getPublicUrl(path).data.publicUrl;
+      }else{
+        src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read image file.'));reader.readAsDataURL(file);});
+      }
+      update(id,{src,label:file.name||'Image'});
+      const asset={id:'asset-'+Date.now(),name:file.name||'Uploaded image',src,fit:'cover',createdAt:new Date().toISOString(),storage:src.startsWith('http')?'supabase':'local'};
+      setAssetLibrary(items=>[asset,...items.filter(item=>item.src!==src)].slice(0,100));
+      setAiMessage(src.startsWith('http')?'Image uploaded to cloud asset storage.':'Image added locally. Sign in and configure Supabase Storage for cloud uploads.');
+    }catch(err){setAiMessage(err?.message||'Image upload failed.');}
+    finally{setAssetBusy(false);}
   };
   return <div className="editor-shell arc-editor-v2">
     <header className="editor-topbar"><button className="editor-back" onClick={onBack}>← <span>Workspace</span></button><div className="editor-docname"><span className="editor-live-dot"/><input value={name} aria-label="Canvas name" onChange={e=>setName(e.target.value)}/></div><div className="editor-actions"><span className="editor-saved">{saved?'Saved':'Local draft'}</span><button className="editor-save" onClick={save}><Download size={15}/> Save</button></div></header>
