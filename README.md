@@ -92,7 +92,8 @@ The function verifies the user's Supabase JWT. Keep `GEMINI_API_KEY` in Supabase
 - Structured JSON design output with safe color/position bounds.
 - Editable text, shape, circle and image layers on the existing canvas.
 - Curated image assets selected by the AI's image description.
-- Conversational iterative editing, custom image search/generation, project cloud persistence and export are not included yet.
+- Project cloud persistence is available after applying the included Supabase migration.
+- AI refinement receives current canvas context and merges returned layers while retaining unrelated existing layers.
 
 
 ## Project cloud storage
@@ -106,7 +107,11 @@ Apply the SQL migration in `supabase/migrations/202612210001_create_arcdesign_pr
 - Layer duplicate, hide, lock, multi-select, copy/paste, keyboard nudging and alignment.
 - Undo/redo, snap-to-grid dragging, desktop/tablet/mobile artboard preview.
 - Multi-page documents with add, switch and delete page controls.
-- Export SVG, standalone HTML and React JSX.
+- Export SVG, PNG, standalone HTML and React JSX.
+- Export/import portable `.arcdesign.json` project backups.
+- Independent per-layer desktop, tablet and mobile overrides.
+- Save and restore named design versions.
+- Distribute selected layers horizontally or vertically.
 - AI canvas refinement with current design context.
 - Project duplicate/delete and local/cloud persistence.
 
