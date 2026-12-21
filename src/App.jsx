@@ -261,7 +261,24 @@ function WorkspaceDashboard({user,onLogout}) {
     {name:'Architecture Studio',category:'Architecture',description:'A restrained architecture and interiors portfolio.',tone:'project-blue',title:'Space for\\nbetter living.',subtitle:'Architecture, objects and places shaped with intention.',background:'#171b1b',accent:'#c6d4c9'},
     {name:'Learning Platform',category:'Education',description:'A welcoming online learning product homepage.',tone:'project-violet',title:'Learn at your\\nown rhythm.',subtitle:'Practical lessons and curious minds moving forward together.',background:'#17162a',accent:'#a99bff'}
   ];
-  const useTemplate=(item,index)=>{const p={id:Date.now()+index,name:item.name,type:item.category+' template',updated:'Created from template',tone:item.tone,kind:'TEMPLATE',title:item.title,subtitle:item.subtitle,background:item.background,accent:item.accent,elements:[]};setProjects(prev=>[p,...prev]);setEditorProject(p);};
+  const useTemplate=(item,index)=>{
+    const id=Date.now()+index;
+    const isLight=['E-commerce','Food & drink','Architecture','Photography'].includes(item.category);
+    const ink=isLight?'#273229':'#f3f6f1';
+    const muted=isLight?'#687568':'#aab9ad';
+    const image=item.category==='E-commerce'?'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=85':item.category==='Food & drink'?'https://images.unsplash.com/photo-1546549032-9571cd6b27df?auto=format&fit=crop&w=1200&q=85':item.category==='Travel'?'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85':item.category==='Architecture'?'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85':'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=1200&q=85';
+    const p={id,name:item.name,type:item.category+' template',updated:'Created from template',tone:item.tone,kind:'TEMPLATE',background:item.background,accent:item.accent,elements:[
+      {id:id+'-brand',type:'text',label:'Brand',text:item.name.toUpperCase(),x:6,y:7,width:32,height:5,color:ink,fontSize:14,fontWeight:800},
+      {id:id+'-nav',type:'text',label:'Navigation',text:'Discover     About     Journal     Contact',x:48,y:8,width:46,height:4,color:muted,fontSize:11,fontWeight:600},
+      {id:id+'-eyebrow',type:'text',label:'Eyebrow',text:item.category.toUpperCase()+' / FEATURED',x:7,y:27,width:38,height:4,color:item.accent,fontSize:10,fontWeight:800},
+      {id:id+'-title',type:'text',label:'Hero heading',text:item.title.replace(/\\n/g,'\n'),x:7,y:34,width:48,height:24,color:ink,fontSize:43,fontWeight:750},
+      {id:id+'-subtitle',type:'text',label:'Description',text:item.subtitle,x:7,y:61,width:40,height:10,color:muted,fontSize:14,fontWeight:400},
+      {id:id+'-button',type:'button',label:'Primary action',text:'Explore now',x:7,y:78,width:19,height:7,color:ink,fill:item.accent,fontSize:12,fontWeight:700},
+      {id:id+'-image',type:'image',label:'Hero image',src:image,x:59,y:19,width:34,height:66,color:item.accent,opacity:100,fit:'cover'},
+      {id:id+'-note',type:'text',label:'Image caption',text:'CURATED DETAILS / 01',x:63,y:88,width:29,height:4,color:ink,fontSize:9,fontWeight:700}
+    ]};
+    setProjects(prev=>[p,...prev]);setEditorProject(p);
+  };
   return <div className="arc-command">
     <aside className="arc-command-rail"><div className="arc-command-logo"><Logo/></div><div className="arc-command-nav">{nav.map(([label,Icon])=><button key={label} className={active===label?'active':''} onClick={()=>setActive(label)} title={label}><Icon size={19}/><span>{label}</span></button>)}</div><div className="arc-command-bottom"><button onClick={()=>setNotice('Workspace settings are coming soon.')}><SlidersHorizontal size={18}/><span>Settings</span></button><button onClick={handleLogout}><span className="arc-command-avatar">{initials}</span><span>Account</span></button></div></aside>
     <main className="arc-command-main"><header className="arc-command-header"><div className="arc-command-crumb">ARC / <b>{active.toUpperCase()}</b></div><div className="arc-command-head-actions"><label><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a canvas"/></label><button onClick={()=>setNotice('No new notifications.')}><Bell size={17}/></button><span className="arc-command-avatar">{initials}</span></div></header>
