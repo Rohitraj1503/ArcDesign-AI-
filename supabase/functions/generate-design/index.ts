@@ -116,7 +116,7 @@ ARTBOARD AND COMPOSITION
 - The result should resemble a polished Figma-designed landing page with realistic content and a deliberate visual system. Do not return a sparse composition, generic floating circle, random blocks, or repeated placeholder text.
 - Return only valid JSON matching the supplied schema. No HTML, CSS, scripts, SVG or markdown.`;
 
-    if (referenceImage) instruction += "\\n\\nVISUAL REFERENCE: Use the uploaded image as a visual design reference. Recreate its overall layout, spacing, hierarchy and visual style as editable layers. Do not return the screenshot as one flattened image.\\n";
+    if (referenceImage) instruction += "\n\nVISUAL REFERENCE: Use the uploaded image as a visual design reference. Recreate its overall layout, spacing, hierarchy and visual style as editable layers. Do not return the screenshot as one flattened image.\n";
     const parts: any[] = [{ text: instruction }];
     if (referenceImage && typeof referenceImage.data === "string" && typeof referenceImage.mimeType === "string" && /^image\\/(png|jpeg|webp)$/.test(referenceImage.mimeType) && referenceImage.data.length <= 7_000_000) {
       parts.push({ inlineData: { mimeType: referenceImage.mimeType, data: referenceImage.data } });
