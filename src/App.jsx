@@ -336,6 +336,15 @@ function WorkspaceDashboard({user,onLogout}) {
       {id:id+'-image',type:'image',label:'Hero image',src:image,x:59,y:19,width:34,height:66,color:item.accent,opacity:100,fit:'cover'},
       {id:id+'-note',type:'text',label:'Image caption',text:'CURATED DETAILS / 01',x:63,y:88,width:29,height:4,color:ink,fontSize:9,fontWeight:700}
     ]};
+    if(item.category==='Mobile'){
+      p.viewport='mobile';
+      p.elements=p.elements.map(el=>{
+        const mobile={brand:{x:6,y:4,width:88,height:5,fontSize:13},nav:{x:6,y:11,width:88,height:4,fontSize:9},eyebrow:{x:7,y:19,width:86,height:4,fontSize:9},title:{x:7,y:26,width:86,height:15,fontSize:31},subtitle:{x:7,y:44,width:86,height:9,fontSize:13},button:{x:7,y:56,width:86,height:6,fontSize:11},image:{x:7,y:66,width:86,height:23},note:{x:10,y:91,width:80,height:4,fontSize:8}};
+        const key=el.id.split('-').pop();
+        const patch=mobile[key]||{};
+        return {...el,...patch};
+      });
+    }else p.viewport='desktop';
     setProjects(prev=>[p,...prev]);setEditorProject(p);
   };
   return <div className="arc-command">
