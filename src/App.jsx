@@ -539,7 +539,8 @@ function App() {
     return ()=>{document.removeEventListener('click',navigate);window.clearTimeout(revealTimer);window.clearTimeout(exitTimer);window.clearTimeout(introTimer)};
   },[]);
   const handleLogout=async()=>{if(isSupabaseConfigured)await supabase.auth.signOut();setAuthUser(null);setAuthOpen(false);};
-  if(new URLSearchParams(window.location.search).has('share'))return <SharedProjectPreview/>;\n  if(authUser)return <WorkspaceDashboard user={authUser} onLogout={handleLogout}/>;
+  if(new URLSearchParams(window.location.search).has('share'))return <SharedProjectPreview/>;
+  if(authUser)return <WorkspaceDashboard user={authUser} onLogout={handleLogout}/>;
   return <div className="app-shell" id="home"><div className="noise"/><div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <AnimatePresence>
       {pageTransition&&<motion.div className={`page-transition ${quickTransition?'is-quick':''}`} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,transition:{duration:.28}}}>
