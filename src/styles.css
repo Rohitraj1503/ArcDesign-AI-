@@ -446,3 +446,10 @@
 .arc-design-system>button{grid-column:1/-1;width:100%;padding:9px;border:0;border-radius:7px;background:#b4ff45;color:#0b150d;font-size:10px;font-weight:800;cursor:pointer}
 .arc-design-system>button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:700px){.arc-design-system{grid-template-columns:1fr 1fr;padding:10px}.arc-design-system>label{font-size:10px}}
+
+
+/* Responsive layer constraints */
+.arc-constraint-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 13px;padding:10px;border:1px solid rgba(180,255,69,.13);border-radius:8px;background:rgba(180,255,69,.035)}
+.arc-constraint-grid label{display:block;min-width:0;color:#93a394;font-size:8px;letter-spacing:.55px;line-height:1.5}
+.arc-constraint-grid select{width:100%;min-width:0;margin:5px 0 0;padding:8px 5px;font-size:10px}
+@media(max-width:700px){.arc-constraint-grid label{font-size:9px}.arc-constraint-grid select{font-size:11px}}
