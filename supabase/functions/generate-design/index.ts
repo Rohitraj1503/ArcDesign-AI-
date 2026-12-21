@@ -98,7 +98,7 @@ serve(async (req) => {
     const instruction = `You are ArcDesign AI, a senior UI/UX designer. Create a polished, visually coherent first-screen website or app design based on this user brief: ${prompt.trim()}.
 Return a structured design for a 1440x900 artboard. The fixed canvas renderer already displays a hero heading, supporting text and a decorative accent, so add up to 12 additional useful layers that complement the hero and show a convincing interface: navigation, cards, buttons, image frames, metrics, labels or supporting sections. Use x/y/width/height percentages (0-100) relative to the canvas. Keep layers within the artboard and avoid overlap unless intentional. For image layers, set imageQuery to a concise search phrase and text to empty; for other layers imageQuery must be empty. For text layers, put visible copy in text. Use tasteful typography hierarchy, strong spacing, accessible contrast, a consistent palette and realistic concise copy. Do not include HTML, CSS, scripts, SVG or markdown. Return only the requested schema.`;
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
