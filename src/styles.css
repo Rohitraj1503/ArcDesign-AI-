@@ -330,3 +330,12 @@
  .arc-editor-v2 .editor-inspector{order:2}
  .arc-v2-layer{font-size:clamp(7px,1.7vw,15px)}
 }
+
+/* Canvas workflow controls */
+.arc-editor-history{display:flex;align-items:center;gap:7px}
+.arc-editor-history button,.arc-layer-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(180,255,69,.16);background:rgba(180,255,69,.045);color:#dce8dc;border-radius:7px;padding:7px 9px;font-size:11px;cursor:pointer}
+.arc-editor-history button:disabled{opacity:.28;cursor:not-allowed}
+.arc-editor-history button:not(:disabled):hover,.arc-layer-actions button:hover{background:rgba(180,255,69,.14);border-color:rgba(180,255,69,.4)}
+.arc-layer-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 13px}
+.arc-layer-actions button{flex:1;min-width:58px}
+.arc-v2-layer[style*="opacity: 0"]{pointer-events:none}
