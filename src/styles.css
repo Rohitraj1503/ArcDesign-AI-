@@ -460,3 +460,12 @@
 .arc-instance-variant label{font-size:9px;letter-spacing:.8px;color:#c4e99d}
 .arc-instance-variant select{width:100%;min-width:0;padding:8px;background:#101a13;color:#eaf2eb;border:1px solid rgba(180,255,69,.2);border-radius:7px;font-size:10px}
 .arc-instance-variant small{font-size:9px;line-height:1.5;color:#91a195}
+
+
+/* Typography and spacing token editor */
+.arc-token-scale{grid-column:1/-1;display:grid;gap:5px;padding:8px;border:1px solid rgba(180,255,69,.12);border-radius:8px;background:rgba(8,15,10,.45)}
+.arc-token-scale>b{font-size:8px;letter-spacing:.9px;color:#c8ed9e}
+.arc-token-scale>label{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:6px;color:#a9b9aa;font-size:9px;text-transform:capitalize}
+.arc-token-scale input{width:100%;min-width:0;box-sizing:border-box;padding:5px 6px;border:1px solid rgba(180,255,69,.15);border-radius:5px;background:#101a13;color:#eaf2eb;font-size:10px}
+.arc-token-scale button{padding:5px 7px;border:1px solid rgba(180,255,69,.25);border-radius:5px;background:rgba(180,255,69,.09);color:#c9f49b;font-size:9px;cursor:pointer}
+.arc-token-scale button:disabled{opacity:.35;cursor:not-allowed}
