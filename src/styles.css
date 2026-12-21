@@ -434,3 +434,15 @@
 .arc-responsive-visibility{display:flex;gap:5px;margin:6px 0 12px}.arc-responsive-visibility button{flex:1;padding:7px 4px;border:1px solid rgba(180,255,69,.16);border-radius:7px;background:#101a13;color:#9eaf9f;font-size:10px;text-transform:capitalize}.arc-responsive-visibility button.active{background:rgba(180,255,69,.12);border-color:#b4ff45;color:#dfffaa}.arc-prototype-bar{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid rgba(180,255,69,.2);border-radius:9px;background:#101a13;color:#d8ead4}.arc-prototype-bar b{font-size:11px}.arc-prototype-bar select{margin-left:auto;max-width:160px}.arc-prototype-bar button{padding:7px 10px;border-radius:7px;background:#b4ff45;color:#101810;font-size:10px;font-weight:700}
 
 .arc-comment-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.arc-comment-item{padding:10px;border:1px solid rgba(180,255,69,.14);border-radius:9px;background:#111a14}.arc-comment-item.resolved{opacity:.55}.arc-comment-item p{margin:0 0 6px;color:#e4eee1;font-size:12px;line-height:1.45}.arc-comment-item small{display:block;color:#829184;font-size:9px}.arc-comment-item>div{display:flex;gap:6px;margin-top:8px}.arc-comment-item button{padding:5px 8px;border-radius:5px;background:#1d2a20;color:#c5ef9a;font-size:10px}.arc-comment-item button:last-child{color:#f2a4a4}
+
+
+/* Project design system tokens */
+.arc-design-system{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px;margin:0 0 15px;border:1px solid rgba(180,255,69,.2);border-radius:11px;background:linear-gradient(145deg,rgba(180,255,69,.07),rgba(16,26,19,.8))}
+.arc-design-system-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(180,255,69,.12)}
+.arc-design-system-head b{font-size:10px;letter-spacing:1.1px;color:#dfffaa}.arc-design-system-head small{font-size:8px;color:#809282;letter-spacing:1px}
+.arc-design-system>label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:#a9b9aa;font-size:9px}
+.arc-design-system input[type=color]{width:28px;height:25px;padding:2px;border:1px solid rgba(180,255,69,.2);border-radius:6px;background:#101a13;cursor:pointer}
+.arc-design-system select{width:100%;min-width:0;grid-column:1/-1;margin:0;padding:8px;background:#101a13;color:#eaf2eb;border:1px solid rgba(180,255,69,.16);border-radius:7px;font-size:10px}
+.arc-design-system>button{grid-column:1/-1;width:100%;padding:9px;border:0;border-radius:7px;background:#b4ff45;color:#0b150d;font-size:10px;font-weight:800;cursor:pointer}
+.arc-design-system>button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:700px){.arc-design-system{grid-template-columns:1fr 1fr;padding:10px}.arc-design-system>label{font-size:10px}}
