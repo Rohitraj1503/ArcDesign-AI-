@@ -207,7 +207,7 @@ function ArcAIStudio({onBack,onGenerate}) {
       if(fnError)throw fnError;
       if(!data?.design)throw new Error(data?.error||'The AI returned an empty design. Please try a more detailed prompt.');
       const design=data.design;
-      const project={id:Date.now(),name:design.name||'AI generated design',type:'AI generated interface',updated:'Generated just now',tone:'project-lime',kind:'AI',title:design.title||'Your idea, made real.',subtitle:design.subtitle||'A design created from your prompt.',background:design.background||'#101b14',accent:design.accent||'#b4ff45',elements:Array.isArray(design.elements)?design.elements:[]};
+      const project={id:Date.now(),name:design.name||'AI generated design',type:'AI generated interface',updated:'Generated just now',tone:'project-lime',kind:'AI',title:design.title||'Your idea, made real.',subtitle:design.subtitle||'A design created from your prompt.',background:design.background||'#101b14',accent:design.accent||'#b4ff45',elements:[{id:'ai-heading-'+Date.now(),type:'text',label:'Hero heading',text:design.title||'Your idea, made real.',x:7,y:28,width:46,height:23,color:design.textColor||'#202820',fontSize:48,fontWeight:750}, {id:'ai-copy-'+Date.now(),type:'text',label:'Supporting copy',text:design.subtitle||'A design created from your prompt.',x:7,y:54,width:38,height:10,color:design.textColor||'#59665e',fontSize:15,fontWeight:400}, ...(Array.isArray(design.elements)?design.elements:[])]};
       setMessages(m=>[...m.slice(0,-1),{role:'assistant',text:'Your first design is ready. I’ve created editable canvas layers from your prompt.'}]);
       onGenerate(project);
     }catch(err){
