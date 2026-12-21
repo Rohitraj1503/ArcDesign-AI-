@@ -29,6 +29,10 @@ const schema = {
           width: { type: "NUMBER" },
           height: { type: "NUMBER" },
           color: { type: "STRING" },
+          fill: { type: "STRING", description: "Optional shape or button fill hex color" },
+          fontFamily: { type: "STRING", description: "Font family name" },
+          textAlign: { type: "STRING", enum: ["left", "center", "right"] },
+          radius: { type: "NUMBER", description: "Corner radius in pixels" },
           opacity: { type: "NUMBER" },
           imageQuery: { type: "STRING" },
           fontSize: { type: "NUMBER", description: "Text size in pixels, 12 to 64" },
@@ -70,6 +74,10 @@ function cleanDesign(raw: any) {
     width: clamp(el?.width, 5, 90, 20),
     height: clamp(el?.height, 5, 80, 16),
     color: hex(el?.color, "#b4ff45"),
+    fill: hex(el?.fill, hex(el?.color, "#b4ff45")),
+    fontFamily: typeof el?.fontFamily === "string" ? el.fontFamily.slice(0, 40) : "Inter",
+    textAlign: ["left", "center", "right"].includes(el?.textAlign) ? el.textAlign : "left",
+    radius: clamp(el?.radius, 0, 80, 8),
     opacity: clamp(el?.opacity, 0, 100, 100),
     fontSize: clamp(el?.fontSize, 12, 64, 20),
     fontWeight: clamp(el?.fontWeight, 400, 800, 500),
@@ -101,18 +109,18 @@ serve(async (req) => {
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) throw new Error("GEMINI_API_KEY is not configured in Supabase Edge Function secrets.");
 
-    const refinementContext = mode === "refine" ? "\n\nCURRENT DESIGN JSON (source of truth):\n" + JSON.stringify(currentDesign || {}) + "\n\nEDITING RULES:\n- Treat the current design as an existing document, not a blank canvas.\n- Preserve every existing layer and its id unless the user explicitly asks to remove or replace it.\n- Keep existing content, colors and positions that the command does not ask to change.\n- Return the complete updated design. Reuse the exact id for each preserved or modified layer.\n- Add new layers with no id. Do not silently delete unrelated layers." : "";
+    const selectedIds = Array.isArray(currentDesign?.selectedLayerIds) ? currentDesign.selectedLayerIds.map((id: unknown) => String(id)) : [];\n    const refinementContext = mode === "refine" ? "\\n\\nCURRENT DESIGN JSON (source of truth):\\n" + JSON.stringify(currentDesign || {}) + "\\n\\nEDITING RULES:\\n- Treat the current design as an existing document, not a blank canvas.\\n- Preserve every existing layer and its id unless the user explicitly asks to remove or replace it.\\n- Keep existing content, colors, geometry, responsive overrides and positions that the command does not ask to change.\\n- If the request refers to the selected layer(s), prioritize only ids in selectedLayerIds; do not restyle unrelated layers.\\n- For a local change, return the complete document but keep every untouched layer byte-for-byte equivalent in meaning and reuse its exact id.\\n- Reuse the exact id for each modified existing layer. Add new layers without an id. Never invent replacement ids for existing layers.\\n- Preserve responsive layout data and designTokens unless explicitly asked to change them.\\n- Do not silently delete, rename or reposition unrelated layers." : "";
     let instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. ${mode === "refine" ? "Refine the current editable design according to this instruction:" : "Create a production-quality, visually polished website or app first screen from this brief:"} ${prompt.trim()}${refinementContext}.
 
 ARTBOARD AND COMPOSITION
-- Design for the requested viewport: desktop 1440x900, tablet 768x900, or mobile 390x844. For mobile, use a single-column vertical composition, large readable text, full-width cards and stacked actions; do not use desktop two-column positioning. The renderer may already provide a hero title and subtitle; avoid duplicating them unless needed to improve the design.
+- Design for the requested viewport: ${viewport === "mobile" ? "mobile 390x844" : viewport === "tablet" ? "tablet 768x900" : "desktop 1440x900"}. Apply edits to this viewport only when the user asks for a viewport-specific adjustment; preserve other responsive overrides. For mobile, use a single-column vertical composition, large readable text, full-width cards and stacked actions; do not use desktop two-column positioning. The renderer may already provide a hero title and subtitle; avoid duplicating them unless needed to improve the design.
 - Create 10–14 additional layers that make the page look like a real designed product, not a blank poster: navigation, logo, category labels, primary and secondary buttons, product photography, product cards, feature rows, ratings, price, trust badges and footer details as appropriate to the brief.
 - Use a clear grid, consistent alignment, generous whitespace and intentional visual hierarchy. Keep all x/y/width/height values within 0–100 and avoid accidental overlap.
 - Desktop: place main product image on right half, navigation across top, and CTA below hero. Mobile: place image below heading/copy and use full-width stacked sections. Add smaller details in balanced rows/cards.
 - Use image layers for actual photography. For a skincare/beauty brief, imageQuery MUST describe skincare bottles, serum packaging or botanical cosmetics; do not use abstract technology imagery.
 - Use text layers for every visible label/button/card title. Keep each text layer concise (1–6 words), use fontSize 12–36 and fontWeight 400–800, and set its color for strong contrast against its background.
 - Use shape layers for card backgrounds and button backgrounds; use circle only for deliberate decorative details.
-- Choose a cohesive palette appropriate to the brief. For a light beige design, use dark charcoal/olive text (never white text on cream). For a dark design, use near-white text. The background, accent, and every text color must have accessible contrast.
+- If designTokens are supplied in the current design, use them as the source of truth unless the user explicitly asks to change the visual identity.\n- Choose a cohesive palette appropriate to the brief. For a light beige design, use dark charcoal/olive text (never white text on cream). For a dark design, use near-white text. The background, accent, and every text color must have accessible contrast.
 - The result should resemble a polished Figma-designed landing page with realistic content and a deliberate visual system. Do not return a sparse composition, generic floating circle, random blocks, or repeated placeholder text.
 - Return only valid JSON matching the supplied schema. No HTML, CSS, scripts, SVG or markdown.`;
 
