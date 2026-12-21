@@ -147,6 +147,11 @@ function DesignEditor({project,onBack,onSave}) {
   const [viewport,setViewport]=useState(project.viewport||'desktop');
   const [selected,setSelected]=useState('hero');
   const [selectedIds,setSelectedIds]=useState(['hero']);
+  const [collaborators,setCollaborators]=useState([]);
+  const [collabState,setCollabState]=useState('Connecting');
+  const collaborationChannel=useRef(null);
+  const remoteChange=useRef(false);
+  const sessionUser=useRef(null);
   const [componentLibrary,setComponentLibrary]=useState(()=>Array.isArray(project.componentLibrary)?project.componentLibrary:(()=>{try{return JSON.parse(localStorage.getItem('arcdesign-component-library')||'[]')}catch{return []}})());
   useEffect(()=>{try{localStorage.setItem('arcdesign-component-library',JSON.stringify(componentLibrary))}catch{}},[componentLibrary]);
   const [assetLibrary,setAssetLibrary]=useState(()=>Array.isArray(project.assetLibrary)?project.assetLibrary:(()=>{try{return JSON.parse(localStorage.getItem('arcdesign-assets')||'[]')}catch{return []}})());
@@ -198,6 +203,51 @@ function DesignEditor({project,onBack,onSave}) {
   const renamePage=(id,value)=>setPages(items=>items.map(p=>p.id===id?{...p,name:value}:p));
   const duplicatePage=()=>{const source={id:activePageId,name:pages.find(p=>p.id===activePageId)?.name||'Page',elements,background,accent};const suffix=Date.now();const idMap=new Map(elements.map(el=>[String(el.id),'layer-'+suffix+'-'+Math.random().toString(36).slice(2,7)]));const groupMap=new Map();const cloned=elements.map(el=>{const next={...el,id:idMap.get(String(el.id))};if(el.groupId){if(!groupMap.has(el.groupId))groupMap.set(el.groupId,'group-'+suffix+'-'+groupMap.size);next.groupId=groupMap.get(el.groupId);}if(el.prototypeTarget)next.prototypeTarget=idMap.get(String(el.prototypeTarget))||el.prototypeTarget;return next;});const page={id:'page-'+suffix,name:source.name+' copy',elements:cloned,background,accent};setPages(items=>[...items.map(p=>p.id===activePageId?{...p,elements,background,accent}:p),page]);setActivePageId(page.id);setElements(cloned);setSelected('');setSelectedIds([]);setHistory([]);setFuture([]);};
   const deletePage=()=>{if(pages.length<2)return;const remaining=pages.filter(p=>p.id!==activePageId);const target=remaining[0];setPages(remaining);setActivePageId(target.id);setElements(target.elements||[]);setBackground(target.background||background);setAccent(target.accent||accent);setSelected('');setSelectedIds([]);setHistory([]);setFuture([]);};
+  useEffect(()=>{
+    if(!isSupabaseConfigured||!project?.id){setCollabState('Local session');return;}
+    let alive=true;
+    const start=async()=>{
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!alive)return;
+      sessionUser.current=user||null;
+      const channel=supabase.channel('arcdesign-project-'+String(project.id),{config:{presence:{key:user?.id||('guest-'+Math.random().toString(36).slice(2))},broadcast:{self:false}}});
+      collaborationChannel.current=channel;
+      channel.on('presence',{event:'sync'},()=>{
+        const state=channel.presenceState();
+        const people=Object.values(state).flat().map(item=>item.profile).filter(Boolean);
+        setCollaborators(people);
+      });
+      channel.on('broadcast',{event:'project-update'},({payload})=>{
+        if(!payload||payload.sender===user?.id||!Array.isArray(payload.elements))return;
+        remoteChange.current=true;
+        setElements(payload.elements);
+        if(payload.background)setBackground(payload.background);
+        if(payload.accent)setAccent(payload.accent);
+        if(Array.isArray(payload.pages))setPages(payload.pages);
+        setCollabState('Live · changes received');
+      });
+      channel.subscribe(async status=>{
+        if(status==='SUBSCRIBED'){
+          await channel.track({profile:{id:user?.id||'guest',name:user?.user_metadata?.full_name||user?.email?.split('@')[0]||'Collaborator',email:user?.email||'',color:'#b4ff45'},online_at:new Date().toISOString()});
+          if(alive)setCollabState('Live collaboration');
+        }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){if(alive)setCollabState('Offline · local editing');}
+      });
+    };
+    start().catch(()=>{if(alive)setCollabState('Offline · local editing');});
+    return()=>{alive=false;if(collaborationChannel.current){supabase.removeChannel(collaborationChannel.current);collaborationChannel.current=null;}};
+  },[project?.id]);
+  useEffect(()=>{
+    if(!collaborationChannel.current||remoteChange.current)return;
+    const timer=window.setTimeout(()=>{
+      const channel=collaborationChannel.current;
+      if(!channel)return;
+      const allPages=pages.map(page=>page.id===activePageId?{...page,elements,background,accent}:page);
+      channel.send({type:'broadcast',event:'project-update',payload:{sender:sessionUser.current?.id||null,elements,background,accent,pages:allPages,updatedAt:new Date().toISOString()}});
+      setCollabState('Live · synced');
+    },450);
+    return()=>window.clearTimeout(timer);
+  },[elements,background,accent,pages,activePageId]);
+  useEffect(()=>{if(remoteChange.current){remoteChange.current=false;}},[elements]);
   const [aiCommand,setAiCommand]=useState('');
   const [versions,setVersions]=useState(()=>Array.isArray(project.versions)?project.versions:[]);
   const [comments,setComments]=useState(()=>Array.isArray(project.comments)?project.comments:[]);
@@ -343,7 +393,7 @@ function DesignEditor({project,onBack,onSave}) {
     finally{setAssetBusy(false);}
   };
   return <div className="editor-shell arc-editor-v2">
-    <header className="editor-topbar"><button className="editor-back" onClick={onBack}>← <span>Workspace</span></button><div className="editor-docname"><span className="editor-live-dot"/><input value={name} aria-label="Canvas name" onChange={e=>setName(e.target.value)}/></div><div className="editor-actions"><span className="editor-saved">{saved?'Saved':'Local draft'}</span><button className="editor-save" onClick={save}><Download size={15}/> Save</button></div></header>
+    <header className="editor-topbar"><button className="editor-back" onClick={onBack}>← <span>Workspace</span></button><div className="editor-docname"><span className="editor-live-dot"/><input value={name} aria-label="Canvas name" onChange={e=>setName(e.target.value)}/></div><div className="editor-actions"><span className="arc-collab-status" title={collabState}><i/>{collabState}</span><div className="arc-collab-avatars">{collaborators.slice(0,4).map((person,i)=><span key={person.id||i} title={person.name} style={{'--collab-color':person.color||'#b4ff45'}}>{(person.name||'C').slice(0,1).toUpperCase()}</span>)}</div><span className="editor-saved">{saved?'Saved':'Local draft'}</span><button className="editor-save" onClick={save}><Download size={15}/> Save</button></div></header>
     <div className="arc-ai-editbar"><div className="arc-ai-editbar-label"><Sparkles size={15}/><span>AI EDIT</span></div><input value={aiCommand} onChange={e=>setAiCommand(e.target.value)} onKeyDown={e=>e.key==="Enter"&&runCanvasAI()} placeholder="Tell Arc AI what to change… e.g. make this a mobile-first landing page"/><button onClick={runCanvasAI} disabled={!aiCommand.trim()||aiBusy}>{aiBusy?"Working…":"Apply command"} <ArrowUpRight size={14}/></button>{aiMessage&&<small>{aiMessage}</small>}</div><div className="editor-layout">
       <aside className="editor-tools"><div className="editor-tools-label">BUILD</div><button onClick={()=>add('text')}><Type/> Text</button><button onClick={()=>add('button')}><MousePointer2/> Button</button><button onClick={()=>add('shape')}><Square/> Shape</button><button onClick={()=>add('circle')}><Circle/> Circle</button><button onClick={()=>add('image')}><ImageIcon/> Image</button><div className="editor-tools-label editor-layers-label">COMPONENTS</div>{[['navbar','Navbar'],['hero','Hero section'],['features','Feature cards'],['testimonial','Testimonial'],['pricing','Pricing row'],['footer','Footer']].map(([kind,label])=><button key={kind} onClick={()=>insertBlock(kind)}><Layers3/> {label}</button>)}<div className="editor-tools-label editor-layers-label">MY COMPONENTS · {componentLibrary.length}</div>{componentLibrary.map(component=><div className="arc-library-item arc-master-item" key={component.id}><button onClick={()=>insertSavedComponent(component)}><Layers3/> {component.name}</button><select aria-label={'Insert '+component.name+' variant'} defaultValue="default" onChange={e=>insertSavedComponent(component,e.target.value)}><option value="default">Default</option>{(component.variants||[]).filter(v=>v.id!=='default').map(variant=><option key={variant.id} value={variant.id}>{variant.name}</option>)}</select><button className="arc-library-remove" title="Delete component master" onClick={()=>setComponentLibrary(items=>items.filter(item=>item.id!==component.id))}>×</button></div>)}<div className="editor-tools-label editor-layers-label">LAYERS · {elements.length}</div>{elements.map((el,index)=><div className={'arc-layer-row '+(selectedIds.includes(String(el.id))?'chosen':'')} key={el.id}><button onClick={()=>{setSelected(String(el.id));setSelectedIds([String(el.id)])}}>{el.type==='image'?<ImageIcon/>:el.type==='circle'?<Circle/>:el.type==='button'?<MousePointer2/>:el.type==='text'?<Type/>:<Square/>}{el.label||el.type}</button><button title='Move layer up' disabled={index===elements.length-1} onClick={()=>reorderLayer(el.id,1)}>↑</button><button title='Move layer down' disabled={index===0} onClick={()=>reorderLayer(el.id,-1)}>↓</button></div>)}</aside>
       <main className="editor-stage">{prototypeMode&&<div className="arc-prototype-bar"><b>Prototype preview</b><select value={prototypePage} onChange={e=>goToPrototypePage(e.target.value)}>{pages.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><button onClick={()=>setPrototypeMode(false)}>Exit preview</button></div>}<div className="editor-stage-head"><div className="arc-page-tabs">{pages.map(page=><button key={page.id} className={page.id===activePageId?"active":""} onClick={()=>switchPage(page)} onDoubleClick={e=>{e.preventDefault();const next=window.prompt("Rename page",page.name);if(next?.trim())renamePage(page.id,next.trim());}} title="Click to open · Double-click to rename">{page.name}</button>)}<button className="arc-page-add" onClick={addPage}>+ Page</button><button className="arc-page-add" onClick={duplicatePage} title="Duplicate current page">Duplicate</button>{pages.length>1&&<button className="arc-page-delete" onClick={deletePage} title="Delete current page">×</button>}</div><span>ARTBOARD / {viewport==="desktop"?"1440":viewport==="tablet"?"768":"390"} × {viewport==="mobile"?"844":"900"}</span><div className="arc-editor-history"><button title="Create public preview link" onClick={createShareLink} disabled={shareBusy}><Share2 size={14}/></button><button title="Desktop" onClick={()=>setViewport("desktop")}><Monitor size={14}/></button><button title="Tablet" onClick={()=>setViewport("tablet")}><Tablet size={14}/></button><button title="Mobile" onClick={()=>setViewport("mobile")}><Smartphone size={14}/></button><button title="Undo" disabled={!history.length} onClick={undo}><Undo2 size={14}/></button><button title="Redo" disabled={!future.length} onClick={redo}><Redo2 size={14}/></button><button title="Export SVG" onClick={exportSvg}><Download size={14}/></button><button title="Export HTML" onClick={exportHtml}><Code2 size={14}/></button><button title="Export React JSX" onClick={exportReact}><Code2 size={14}/></button><button title="Export Tailwind JSX" onClick={exportTailwind}>TW</button><label className="arc-import-project" title="Import SVG">SVG<input type="file" accept=".svg,image/svg+xml" onChange={e=>{importSvgFile(e.target.files?.[0]);e.target.value="";}}/></label><button title="Export PNG" onClick={exportPng}><ImageIcon size={14}/></button><button title="Export project backup" onClick={exportProjectFile}><Folder size={14}/></button><label className="arc-import-project" title="Import project backup">↥<input type="file" accept=".json,.arcdesign.json,application/json" onChange={e=>{importProjectFile(e.target.files?.[0]);e.target.value="";}}/></label><button title="Save version" onClick={createVersion}><History size={14}/></button><button title="Export PDF" onClick={exportPdf}>PDF</button><button title={prototypeMode?'Exit prototype':'Preview prototype'} onClick={()=>setPrototypeMode(v=>!v)}><Play size={14}/></button><span>{selectedIds.length>1?selectedIds.length+' selected':elements.length+' layers'}</span></div></div><div className="editor-canvas-wrap arc-editor-canvas-wrap"><div className={"editor-canvas arc-editor-canvas arc-viewport-"+viewport+(prototypeTransition?" arc-prototype-transition-"+prototypeTransition:"")} style={{background,transform:`scale(${zoom/100})`,transformOrigin:'top center',animationDuration:prototypeDuration+'ms',animationTimingFunction:prototypeEasing}} onPointerMove={onPointerMove} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)} onClick={()=>setSelected('')}>
