@@ -5,7 +5,7 @@ import {
   Clock3, Layers3, MousePointer2, Square, Circle, Type, PenTool, Image as ImageIcon,
   Share2, Play, ChevronDown, Menu, X, Check, Zap, Monitor, WandSparkles, LayoutTemplate,
   Github, Instagram, Twitter, Command, Plus, Search, Bell, MoreHorizontal, Folder,
-  SlidersHorizontal, Eye, Download, Laptop, Tablet, CreditCard
+  SlidersHorizontal, Eye, Download, Laptop, Tablet, CreditCard, ArrowLeft, PanelsTopLeft
 } from 'lucide-react';
 import './styles.css';
 import { supabase, isSupabaseConfigured } from './lib/supabase.js';
