@@ -299,3 +299,34 @@
 .arc-ai-generating{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;color:#c4f779;font-size:12px}
 .arc-ai-error{margin:9px 0 0;color:#ff9b8f;font-size:11px;line-height:1.5}
 @media(max-width:760px){.arc-ai-body{grid-template-columns:1fr;grid-template-rows:minmax(300px,44vh) minmax(360px,1fr);overflow:auto}.arc-ai-chat{border-right:0;border-bottom:1px solid #243128}.arc-ai-thread{min-height:90px}.arc-ai-preview-area{min-height:440px}.arc-ai-canvas{padding:16px}.arc-ai-empty-state{padding:28px 18px}}
+
+
+/* ArcDesign canvas engine v2 — true independent artboard layers */
+.arc-editor-v2 .editor-layout{grid-template-columns:190px minmax(0,1fr) 250px}
+.arc-editor-v2 .editor-stage{min-width:0}
+.arc-editor-canvas-wrap{display:flex;align-items:center;justify-content:center;min-height:0;overflow:auto;background-color:#0b120d;background-image:radial-gradient(#26372a 1px,transparent 1px);background-size:18px 18px}
+.arc-editor-canvas{width:min(100%,1100px);height:auto;aspect-ratio:16/10;max-height:none;padding:0;border:1px solid rgba(255,255,255,.12);overflow:hidden;isolation:isolate}
+.arc-v2-layer{position:absolute;z-index:2;display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;min-width:8px;min-height:8px;padding:3px;overflow:hidden;white-space:pre-wrap;line-height:1.15;cursor:grab;touch-action:none;user-select:none}
+.arc-v2-layer:active{cursor:grabbing}
+.arc-v2-layer.is-selected{outline:2px solid #b4ff45!important;outline-offset:3px;z-index:20}
+.arc-v2-text{background:transparent!important;border:0;border-radius:0!important}
+.arc-v2-text span{display:block;width:100%;overflow-wrap:anywhere}
+.arc-v2-shape,.arc-v2-circle{z-index:1}
+.arc-v2-image{padding:0;border-radius:10px;overflow:hidden}
+.arc-v2-image img{width:100%;height:100%;object-fit:inherit;display:block;pointer-events:none}
+.arc-v2-image-empty{display:grid;place-items:center;width:100%;height:100%;background:#d8ded7;color:#334238;font-size:11px}
+.arc-v2-button{display:flex;align-items:center;justify-content:center;padding:8px 14px;border:0;background:#b4ff45;color:#111b12!important;border-radius:999px;font-weight:700;text-align:center;white-space:normal}
+.arc-v2-button span{width:100%;text-align:center}
+.arc-v2-divider{height:1px;background:rgba(170,220,180,.12);margin:15px 0}
+.arc-editor-v2 .editor-inspector-head{display:flex;flex-direction:column;gap:5px;margin-bottom:20px}
+.arc-editor-v2 .editor-inspector-head small{font-size:10px;color:#91a195;font-weight:500}
+.arc-editor-v2 .editor-tools{overflow-y:auto}
+@media(max-width:700px){
+ .arc-editor-v2 .editor-layout{display:flex;flex-direction:column}
+ .arc-editor-v2 .editor-tools{order:0;max-height:112px;overflow:auto}
+ .arc-editor-v2 .editor-stage{order:1}
+ .arc-editor-v2 .editor-canvas-wrap{height:auto;min-height:0;aspect-ratio:1/1.05;padding:10px;overflow:auto}
+ .arc-editor-v2 .editor-canvas{width:100%;height:auto;aspect-ratio:16/10;max-height:none;flex:none}
+ .arc-editor-v2 .editor-inspector{order:2}
+ .arc-v2-layer{font-size:clamp(7px,1.7vw,15px)}
+}
