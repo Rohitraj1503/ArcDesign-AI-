@@ -19,7 +19,11 @@ create policy "Owners can revoke ArcDesign shares" on public.arcdesign_public_sh
   for delete using (auth.uid() = owner_id);
 
 grant select on public.arcdesign_public_shares to anon, authenticated;
-grant insert, delete on public.arcdesign_public_shares to authenticated;
+grant select, insert, delete on public.arcdesign_public_shares to authenticated;
+
+drop policy if exists "Owners can view ArcDesign shares" on public.arcdesign_public_shares;
+create policy "Owners can view ArcDesign shares" on public.arcdesign_public_shares
+  for select to authenticated using (auth.uid() = owner_id);
 
 -- Expose only a token-matched snapshot; do not grant table-wide public reads.
 revoke all on public.arcdesign_public_shares from anon, authenticated;
