@@ -647,6 +647,7 @@ function SharedProjectPreview(){
   useEffect(()=>{
     const token=new URLSearchParams(window.location.search).get('share');
     if(!token){setError('A share token is required.');return;}
+    if(!isSupabaseConfigured||!supabase){setError('Public previews are temporarily unavailable because the data service is not configured.');return;}
     supabase.rpc('get_arcdesign_public_share',{p_token:token}).then(({data,error})=>{
       if(error||!data){setError('This shared preview is unavailable or has been revoked.');return;}
       setData(data.project_data);
