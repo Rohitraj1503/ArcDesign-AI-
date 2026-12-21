@@ -406,3 +406,11 @@
 .arc-command-project-meta button{border:1px solid rgba(180,255,69,.18);border-radius:6px;background:#101a13;color:#b4ff45;padding:6px 8px;font-size:9px;cursor:pointer}
 .arc-command-project-meta button:last-child{color:#ff9b8f;border-color:rgba(255,130,130,.2)}
 @media(max-width:700px){.arc-page-tabs{width:100%;order:3}.arc-editor-v2 .editor-stage-head{align-items:flex-start}.arc-cloud-status{display:block;margin:5px 0 0}}
+
+
+/* Responsive overrides and version controls */
+.arc-version-control{grid-column:1/-1;padding:10px 0 4px;border-bottom:1px solid rgba(170,220,180,.12);margin-bottom:8px}
+.arc-version-control label{display:block;color:#9fb39f;font-size:9px;letter-spacing:1px;margin-bottom:7px}
+.arc-version-control select{width:100%}
+.arc-editor-history button[title="Export PNG"]{color:#b4ff45}
+@media(max-width:700px){.arc-version-control{min-width:0}.arc-version-control select{font-size:11px}}
