@@ -45,6 +45,15 @@ function clamp(n: unknown, min: number, max: number, fallback: number) {
 function hex(value: unknown, fallback: string) {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
 }
+function imageFor(query: unknown) {
+  const q = String(query || "").toLowerCase();
+  if (q.includes("shoe") || q.includes("sneaker") || q.includes("fashion") || q.includes("clothing")) return "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=85";
+  if (q.includes("food") || q.includes("restaurant") || q.includes("coffee") || q.includes("cafe")) return "https://images.unsplash.com/photo-1546549032-9571cd6b27df?auto=format&fit=crop&w=1200&q=85";
+  if (q.includes("travel") || q.includes("landscape") || q.includes("destination") || q.includes("hotel")) return "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85";
+  if (q.includes("interior") || q.includes("architecture") || q.includes("home") || q.includes("furniture")) return "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85";
+  if (q.includes("watch") || q.includes("product") || q.includes("ecommerce") || q.includes("shop")) return "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85";
+  return "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85";
+}
 function cleanDesign(raw: any) {
   const allowed = new Set(["text", "shape", "circle", "image"]);
   const elements = (Array.isArray(raw?.elements) ? raw.elements : []).slice(0, 24).map((el: any, i: number) => ({
@@ -59,7 +68,7 @@ function cleanDesign(raw: any) {
     color: hex(el?.color, "#b4ff45"),
     opacity: clamp(el?.opacity, 0, 100, 100),
     fit: "cover",
-    src: ""
+    src: el?.type === "image" ? imageFor(el?.imageQuery) : ""
   }));
   return {
     name: String(raw?.name || "AI generated design").slice(0, 70),
