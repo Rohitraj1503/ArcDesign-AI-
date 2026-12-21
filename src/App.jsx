@@ -151,7 +151,6 @@ function DesignEditor({project,onBack,onSave}) {
   const [clipboard,setClipboard]=useState([]);
   const [saved,setSaved]=useState(false);
   const autosaveReady=useRef(false);
-  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,updated:'Autosaved'});setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions]);
   const [drag,setDrag]=useState(null);
   const [zoom,setZoom]=useState(100);
   const [designAudit,setDesignAudit]=useState(null);
@@ -182,6 +181,7 @@ function DesignEditor({project,onBack,onSave}) {
   const deletePage=()=>{if(pages.length<2)return;const remaining=pages.filter(p=>p.id!==activePageId);const target=remaining[0];setPages(remaining);setActivePageId(target.id);setElements(target.elements||[]);setBackground(target.background||background);setAccent(target.accent||accent);setSelected('');setSelectedIds([]);setHistory([]);setFuture([]);};
   const [aiCommand,setAiCommand]=useState('');
   const [versions,setVersions]=useState(()=>Array.isArray(project.versions)?project.versions:[]);
+  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,updated:'Autosaved'});setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions]);
   const createVersion=()=>{const snapshot={id:'version-'+Date.now(),label:'Version '+(versions.length+1),createdAt:new Date().toISOString(),name,background,accent,elements:JSON.parse(JSON.stringify(elements)),pages:JSON.parse(JSON.stringify(pages))};setVersions(items=>[snapshot,...items].slice(0,30));setAiMessage('Version saved to this project.');};
   const restoreVersion=version=>{setName(version.name);setBackground(version.background);setAccent(version.accent);setElements(version.elements||[]);if(version.pages?.length)setPages(version.pages);setSelected('');setSelectedIds([]);setHistory([]);setFuture([]);setAiMessage('Restored '+version.label+'. Save the project to keep this version.');};
   const [aiBusy,setAiBusy]=useState(false);
