@@ -91,7 +91,7 @@ serve(async (req) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
-    const { prompt, currentDesign, mode = "generate", viewport = "desktop" } = await req.json();
+    const { prompt, currentDesign, mode = "generate", viewport = "desktop", referenceImage } = await req.json();
     if (typeof prompt !== "string" || prompt.trim().length < 12) {
       return new Response(JSON.stringify({ error: "Describe your design in at least 12 characters." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -116,11 +116,15 @@ ARTBOARD AND COMPOSITION
 - The result should resemble a polished Figma-designed landing page with realistic content and a deliberate visual system. Do not return a sparse composition, generic floating circle, random blocks, or repeated placeholder text.
 - Return only valid JSON matching the supplied schema. No HTML, CSS, scripts, SVG or markdown.`;
 
+    const parts: any[] = [{ text: instruction }];
+    if (referenceImage && typeof referenceImage.data === "string" && typeof referenceImage.mimeType === "string" && /^image\\/(png|jpeg|webp)$/.test(referenceImage.mimeType) && referenceImage.data.length <= 7_000_000) {
+      parts.push({ inlineData: { mimeType: referenceImage.mimeType, data: referenceImage.data } });
+    }
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: instruction }] }],
+        contents: [{ role: "user", parts }],
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: schema,
