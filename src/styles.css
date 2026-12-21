@@ -418,3 +418,6 @@
 
 .arc-import-project{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:29px;border:1px solid rgba(180,255,69,.16);border-radius:7px;background:rgba(180,255,69,.045);color:#b4ff45;font-size:16px;cursor:pointer}
 .arc-import-project input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+/* Personal reusable component library */
+.arc-library-item{display:flex;align-items:center;gap:4px;width:100%;min-width:0}.arc-library-item>button:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arc-library-item .arc-library-remove{width:26px;min-width:26px;height:28px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.09);border-radius:7px;color:#aab4a9;background:rgba(255,255,255,.035);font-size:17px}.arc-library-item .arc-library-remove:hover{color:#ff8d8d;border-color:rgba(255,120,120,.35)}
