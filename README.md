@@ -64,3 +64,32 @@ The login and signup UI is wired to Supabase Auth. To enable real accounts:
 Email/password signup, login and password-reset flows are implemented. Social sign-in buttons call Supabase OAuth when the corresponding provider is enabled. Provider credentials must be configured in Supabase before those options can complete sign-in.
 
 Only use the anon/public key in frontend environment variables. Never put a Supabase service-role key in Vite or Vercel frontend variables.
+
+
+## Gemini AI design generation (first release)
+
+ArcDesign AI now includes a real prompt-to-design generation flow. The AI Studio sends a user's prompt to an authenticated Supabase Edge Function, which calls Gemini and returns a validated design specification. The app turns that specification into editable canvas layers.
+
+### Required setup
+
+1. In Google AI Studio, create a Gemini API key: https://aistudio.google.com/app/apikey
+2. In Supabase, open the ArcDesign AI project and set the Edge Function secret:
+   ```bash
+   supabase secrets set GEMINI_API_KEY=your_gemini_api_key
+   ```
+3. From the repository root, deploy the function:
+   ```bash
+   supabase functions deploy generate-design --project-ref jpxiacvsbajjxsqczwnk
+   ```
+4. Ensure the Vercel production environment has `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` configured, then redeploy the frontend.
+5. Sign in to ArcDesign AI, open **AI Studio**, enter a detailed prompt and generate.
+
+The function verifies the user's Supabase JWT. Keep `GEMINI_API_KEY` in Supabase Edge Function secrets only; never add it to Vercel's `VITE_*` variables or frontend source.
+
+### Current first-release scope
+
+- Gemini-powered first-screen UI generation from a text prompt.
+- Structured JSON design output with safe color/position bounds.
+- Editable text, shape, circle and image layers on the existing canvas.
+- Curated image assets selected by the AI's image description.
+- Conversational iterative editing, custom image search/generation, project cloud persistence and export are not included yet.
