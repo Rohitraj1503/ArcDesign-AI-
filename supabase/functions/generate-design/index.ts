@@ -118,7 +118,7 @@ ARTBOARD AND COMPOSITION
 
     if (referenceImage) instruction += "\n\nVISUAL REFERENCE: Use the uploaded image as a visual design reference. Recreate its overall layout, spacing, hierarchy and visual style as editable layers. Do not return the screenshot as one flattened image.\n";
     const parts: any[] = [{ text: instruction }];
-    if (referenceImage && typeof referenceImage.data === "string" && typeof referenceImage.mimeType === "string" && /^image\\/(png|jpeg|webp)$/.test(referenceImage.mimeType) && referenceImage.data.length <= 7_000_000) {
+    if (referenceImage && typeof referenceImage.data === "string" && typeof referenceImage.mimeType === "string" && /^image\/(png|jpeg|webp)$/.test(referenceImage.mimeType) && referenceImage.data.length <= 7_000_000) {
       parts.push({ inlineData: { mimeType: referenceImage.mimeType, data: referenceImage.data } });
     }
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
