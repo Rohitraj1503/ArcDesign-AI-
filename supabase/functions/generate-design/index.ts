@@ -102,7 +102,7 @@ serve(async (req) => {
     if (!apiKey) throw new Error("GEMINI_API_KEY is not configured in Supabase Edge Function secrets.");
 
     const refinementContext = mode === "refine" ? "\n\nCURRENT DESIGN JSON (source of truth):\n" + JSON.stringify(currentDesign || {}) + "\n\nEDITING RULES:\n- Treat the current design as an existing document, not a blank canvas.\n- Preserve every existing layer and its id unless the user explicitly asks to remove or replace it.\n- Keep existing content, colors and positions that the command does not ask to change.\n- Return the complete updated design. Reuse the exact id for each preserved or modified layer.\n- Add new layers with no id. Do not silently delete unrelated layers." : "";
-    const instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. ${mode === "refine" ? "Refine the current editable design according to this instruction:" : "Create a production-quality, visually polished website or app first screen from this brief:"} ${prompt.trim()}${refinementContext}.
+    let instruction = `You are ArcDesign AI, an award-winning product designer and senior art director. ${mode === "refine" ? "Refine the current editable design according to this instruction:" : "Create a production-quality, visually polished website or app first screen from this brief:"} ${prompt.trim()}${refinementContext}.
 
 ARTBOARD AND COMPOSITION
 - Design for the requested viewport: desktop 1440x900, tablet 768x900, or mobile 390x844. For mobile, use a single-column vertical composition, large readable text, full-width cards and stacked actions; do not use desktop two-column positioning. The renderer may already provide a hero title and subtitle; avoid duplicating them unless needed to improve the design.
@@ -116,6 +116,7 @@ ARTBOARD AND COMPOSITION
 - The result should resemble a polished Figma-designed landing page with realistic content and a deliberate visual system. Do not return a sparse composition, generic floating circle, random blocks, or repeated placeholder text.
 - Return only valid JSON matching the supplied schema. No HTML, CSS, scripts, SVG or markdown.`;
 
+    if (referenceImage) instruction += "\\n\\nVISUAL REFERENCE: Use the uploaded image as a visual design reference. Recreate its overall layout, spacing, hierarchy and visual style as editable layers. Do not return the screenshot as one flattened image.\\n";
     const parts: any[] = [{ text: instruction }];
     if (referenceImage && typeof referenceImage.data === "string" && typeof referenceImage.mimeType === "string" && /^image\\/(png|jpeg|webp)$/.test(referenceImage.mimeType) && referenceImage.data.length <= 7_000_000) {
       parts.push({ inlineData: { mimeType: referenceImage.mimeType, data: referenceImage.data } });
