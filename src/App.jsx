@@ -134,7 +134,7 @@ function AuthScreen({mode,onMode,onClose,onAuthenticated}) {
 
 
 function DesignEditor({project,onBack,onSave}) {
-  const readOnly=project.shared&&project.role==='viewer';
+  const readOnly=project.shared&&project.role!=='editor';
   const canManageSharing=!project.shared&&project.role!=='editor'&&project.role!=='viewer'||project.role==='owner';
   const [name,setName]=useState(project.name||'Untitled canvas');
   const [background,setBackground]=useState(project.background||'#f5f1e9');
