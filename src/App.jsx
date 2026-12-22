@@ -130,7 +130,7 @@ function AuthScreen({mode,onMode,onClose,onAuthenticated}) {
 
 function DesignEditor({project,onBack,onSave}) {
   const readOnly=project.shared&&project.role!=='editor';
-  const canManageSharing=!project.shared&&project.role!=='editor'&&project.role!=='viewer'||project.role==='owner';
+  const canManageSharing=isSupabaseConfigured&&((!project.shared&&project.role!=='editor'&&project.role!=='viewer')||project.role==='owner');
   const [name,setName]=useState(project.name||'Untitled canvas');
   const [background,setBackground]=useState(project.background||'#f5f1e9');
   const [accent,setAccent]=useState(project.accent||'#b7d66b');
@@ -257,7 +257,7 @@ function DesignEditor({project,onBack,onSave}) {
   const addComment=()=>{const message=commentDraft.trim();if(!message)return;setComments(items=>[{id:'comment-'+Date.now(),elementId:selected||null,text:message,createdAt:new Date().toISOString(),resolved:false},...items]);setCommentDraft('');};
   const toggleComment=id=>setComments(items=>items.map(item=>item.id===id?{...item,resolved:!item.resolved}:item));
   const deleteComment=id=>setComments(items=>items.filter(item=>item.id!==id));
-  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,comments,designTokens,componentLibrary,assetLibrary,updated:'Autosaved'});setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions,comments,designTokens,componentLibrary,assetLibrary]);
+  useEffect(()=>{if(!autosaveReady.current){autosaveReady.current=true;return;}if(readOnly)return;const timer=window.setTimeout(()=>{const allPages=pages.map(p=>p.id===activePageId?{...p,elements,background,accent}:p);onSave({...project,name,background,accent,elements,pages:allPages,activePageId,versions,comments,designTokens,componentLibrary,assetLibrary,updated:'Autosaved'});setSaved(true);},900);return()=>window.clearTimeout(timer);},[elements,name,background,accent,pages,activePageId,versions,comments,designTokens,componentLibrary,assetLibrary]);
   const createVersion=()=>{const versionPages=pages.map(page=>page.id===activePageId?{...page,elements:JSON.parse(JSON.stringify(elements)),background,accent}:page);const snapshot={id:'version-'+Date.now(),label:'Version '+(versions.length+1),createdAt:new Date().toISOString(),name,background,accent,elements:JSON.parse(JSON.stringify(elements)),pages:JSON.parse(JSON.stringify(versionPages)),activePageId,comments:JSON.parse(JSON.stringify(comments)),designTokens:JSON.parse(JSON.stringify(designTokens))};setVersions(items=>[snapshot,...items].slice(0,30));setAiMessage('Version saved to this project.');};
   const restoreVersion=version=>{setName(version.name);setBackground(version.background);setAccent(version.accent);setElements(version.elements||[]);if(version.pages?.length)setPages(version.pages);if(version.activePageId)setActivePageId(version.activePageId);if(Array.isArray(version.comments))setComments(version.comments);if(version.designTokens)setDesignTokens(current=>({...current,...version.designTokens}));setSelected('');setSelectedIds([]);setHistory([]);setFuture([]);setAiMessage('Restored '+version.label+'. Save the project to keep this version.');};
   const [aiBusy,setAiBusy]=useState(false);
