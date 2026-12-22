@@ -2,3 +2,6 @@ project_id = "jpxiacvsbajjxsqczwnk"
 
 [functions.generate-design]
 verify_jwt = true
+
+[functions.generate-image]
+verify_jwt = true
