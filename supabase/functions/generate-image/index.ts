@@ -6,6 +6,23 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+async function fetchGeminiWithRetry(url: string, init: RequestInit, label: string) {
+  const retryable = new Set([429, 500, 502, 503, 504]);
+  let lastResponse: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch(url, init);
+    if (response.ok || !retryable.has(response.status) || attempt === 2) return response;
+    lastResponse = response;
+    const retryAfter = Number(response.headers.get("retry-after") || 0);
+    const delayMs = retryAfter > 0
+      ? Math.min(retryAfter * 1000, 5000)
+      : 700 * (attempt + 1);
+    console.warn(`${label} temporary upstream status ${response.status}; retrying attempt ${attempt + 2}/3 after ${delayMs}ms`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  return lastResponse!;
+}
+
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -41,7 +58,7 @@ serve(async (req) => {
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) return json({ error: "GEMINI_API_KEY is not configured in Supabase Edge Function secrets." }, 503);
 
-    const response = await fetch(
+    const response = await fetchGeminiWithRetry(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`,
       {
         method: "POST",
@@ -54,6 +71,7 @@ serve(async (req) => {
           },
         }),
       },
+      "Gemini image generation",
     );
 
     const payload = await response.json().catch(() => ({}));
