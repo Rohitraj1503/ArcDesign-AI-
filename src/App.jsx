@@ -394,9 +394,10 @@ function DesignEditor({project,onBack,onSave}) {
       const bytes=new Uint8Array(binary.length);
       for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
       const mimeType=data.mimeType||'image/png';
-      const file=new File([bytes],`arc-ai-${Date.now()}.png`,{type:mimeType});
+      const extension=mimeType==='image/jpeg'?'jpg':mimeType==='image/webp'?'webp':'png';
+      const file=new File([bytes],`arc-ai-${Date.now()}.${extension}`,{type:mimeType});
       if(file.size>12*1024*1024)throw new Error('Generated image exceeds the 12 MB asset limit.');
-      const path=`${session.user.id}/${project.id}/${Date.now()}-arc-ai-image.png`;
+      const path=`${session.user.id}/${project.id}/${Date.now()}-arc-ai-image.${extension}`;
       const {error:uploadError}=await supabase.storage.from('arcdesign-assets').upload(path,file,{upsert:false,contentType:mimeType,cacheControl:'3600'});
       if(uploadError)throw uploadError;
       const src=supabase.storage.from('arcdesign-assets').getPublicUrl(path).data.publicUrl;
