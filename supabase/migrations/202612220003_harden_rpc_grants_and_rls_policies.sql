@@ -1,0 +1,26 @@
+-- Harden ArcDesign RPC access and remove redundant permissive policies.
+revoke all on function public.arcdesign_sync_project_owner() from public, anon, authenticated;
+revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+revoke all on function public.arcdesign_is_project_member(text) from public, anon, authenticated;
+grant execute on function public.arcdesign_is_project_member(text) to authenticated;
+revoke all on function public.arcdesign_project_role(text) from public, anon, authenticated;
+grant execute on function public.arcdesign_project_role(text) to authenticated;
+revoke all on function public.arcdesign_create_invitation(text,text,text) from public, anon, authenticated;
+grant execute on function public.arcdesign_create_invitation(text,text,text) to authenticated;
+revoke all on function public.arcdesign_accept_invitation(text) from public, anon, authenticated;
+grant execute on function public.arcdesign_accept_invitation(text) to authenticated;
+revoke all on function public.get_arcdesign_public_share(text) from public, anon, authenticated;
+grant execute on function public.get_arcdesign_public_share(text) to anon, authenticated;
+drop policy if exists "Users can create their ArcDesign projects" on public.arcdesign_projects;
+drop policy if exists "Owners manage project membership" on public.arcdesign_project_members;
+create policy "Owners add project membership" on public.arcdesign_project_members for insert to authenticated with check ((select public.arcdesign_project_role(project_id)) = 'owner');
+create policy "Owners update project membership" on public.arcdesign_project_members for update to authenticated using ((select public.arcdesign_project_role(project_id)) = 'owner') with check ((select public.arcdesign_project_role(project_id)) = 'owner');
+create policy "Owners delete project membership" on public.arcdesign_project_members for delete to authenticated using ((select public.arcdesign_project_role(project_id)) = 'owner');
+drop policy if exists "Authenticated users create owned ArcDesign projects" on public.arcdesign_projects;
+create policy "Authenticated users create owned ArcDesign projects" on public.arcdesign_projects for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists "Owners can create ArcDesign shares" on public.arcdesign_public_shares;
+create policy "Owners can create ArcDesign shares" on public.arcdesign_public_shares for insert to authenticated with check ((select auth.uid()) = owner_id);
+drop policy if exists "Owners can revoke ArcDesign shares" on public.arcdesign_public_shares;
+create policy "Owners can revoke ArcDesign shares" on public.arcdesign_public_shares for delete to authenticated using ((select auth.uid()) = owner_id);
+drop policy if exists "Owners can view ArcDesign shares" on public.arcdesign_public_shares;
+create policy "Owners can view ArcDesign shares" on public.arcdesign_public_shares for select to authenticated using ((select auth.uid()) = owner_id);

@@ -6,6 +6,23 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+async function fetchGeminiWithRetry(url: string, init: RequestInit, label: string) {
+  const retryable = new Set([429, 500, 502, 503, 504]);
+  let lastResponse: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch(url, init);
+    if (response.ok || !retryable.has(response.status) || attempt === 2) return response;
+    lastResponse = response;
+    const retryAfter = Number(response.headers.get("retry-after") || 0);
+    const delayMs = retryAfter > 0
+      ? Math.min(retryAfter * 1000, 5000)
+      : 700 * (attempt + 1);
+    console.warn(`${label} temporary upstream status ${response.status}; retrying attempt ${attempt + 2}/3 after ${delayMs}ms`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  return lastResponse!;
+}
+
 const schema = {
   type: "OBJECT",
   properties: {
@@ -138,11 +155,11 @@ serve(async (req) => {
     if (mode === "critique") {
       const design = currentDesign && typeof currentDesign === "object" ? currentDesign : {};
       const critiquePrompt = `You are ArcDesign AI's principal design reviewer. Critique this editable interface for visual hierarchy, layout balance, spacing rhythm, typography, accessibility, responsive behavior, consistency and conversion clarity. Be specific and constructive. Do not invent properties that are not present. Return: an overall score out of 100, a concise verdict, the top 5 prioritized findings with severity (critical/high/medium/low), evidence from the supplied layers, and an actionable fix for each. End with the 3 highest-impact changes to make first.\n\nVIEWPORT: ${viewport}\nDESIGN JSON:\n${JSON.stringify(design).slice(0, 24000)}\n\nUSER FOCUS: ${prompt.trim()}`;
-      const review = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+      const review = await fetchGeminiWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: critiquePrompt }] }], generationConfig: { responseMimeType: "text/plain", temperature: 0.35, maxOutputTokens: 1800 } })
-      });
+      }, "Gemini critique");
       const reviewPayload = await review.json();
       if (!review.ok) {
         console.error("Gemini critique error", review.status, reviewPayload?.error?.message);
@@ -174,7 +191,7 @@ ARTBOARD AND COMPOSITION
     if (referenceImage && typeof referenceImage.data === "string" && typeof referenceImage.mimeType === "string" && /^image\/(png|jpeg|webp)$/.test(referenceImage.mimeType) && referenceImage.data.length <= 7_000_000) {
       parts.push({ inlineData: { mimeType: referenceImage.mimeType, data: referenceImage.data } });
     }
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+    const response = await fetchGeminiWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -186,7 +203,7 @@ ARTBOARD AND COMPOSITION
           maxOutputTokens: 5000
         }
       })
-    });
+    }, "Gemini design generation");
     const payload = await response.json();
     if (!response.ok) {
       console.error("Gemini API error", response.status, payload?.error?.message);
