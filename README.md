@@ -102,6 +102,7 @@ Apply all Supabase migrations in numeric order, including:
 - `202612210005_workspace_collaboration.sql` — project membership, owner/editor/viewer roles, email-bound invitation tokens, acceptance RPCs, and private project broadcast authorization.
 - `202612210006_realtime_presence_policies.sql` — restricts Realtime presence to authenticated project members.
 - `202612220001_fix_project_broadcast_topic_role.sql` — corrects the project ID offset used by the private editor-broadcast authorization policy.
+- `202612220002_harden_membership_invitation_roles.sql` — prevents invitations from downgrading existing members and revokes stale owner membership after project ownership transfers.
 
 Project owners can invite an existing ArcDesign account by email from the editor's **Invite** control. The recipient opens the invitation link and signs in using that same email address. Invitations expire after seven days and are single-use. Editors can update project content; viewers can read but cannot broadcast edits; only owners can invite or delete projects. Realtime uses private channels and is best-effort last-update-wins synchronization, not a CRDT.
 
@@ -148,15 +149,15 @@ Cloud persistence requires the SQL migration above. The frontend falls back to l
 - AI generation, contextual refinement and AI Critic reviews.
 
 ### Platform readiness and remaining work
-- Real-time project presence and broadcast layer synchronization for collaborators opening the same project is implemented as best-effort last-update-wins synchronization. It is not a CRDT/OT engine and simultaneous edits to the same layer can overwrite each other.
-- Workspace membership, invitations and enforceable role-based permissions are not yet implemented.
-- Hosted publishing workflow, custom domains and deployment settings.
-- Full prototype interaction timeline with triggers, overlays and scroll actions (current release supports page navigation and button-linked transitions).
-- Dedicated image generation and stronger screenshot-to-editable-layout reconstruction.
-- Marketplace/plugin ecosystem and shared team libraries.
-- Design-to-code synchronization and framework-aware handoff improvements.
+- Workspace membership, email-bound invitations, owner/editor/viewer roles, Shared Space listing and read-only viewer handling are implemented in the frontend and SQL migrations.
+- Realtime presence and project broadcast are implemented as best-effort last-update-wins synchronization. This is not a CRDT/OT engine; simultaneous edits to the same layer can overwrite one another.
+- Template text normalization now has Node regression tests, and the Vercel build runs those tests before compiling the frontend.
+- Hosted publishing workflow, custom domains and deployment settings remain outstanding.
+- Full prototype interaction timeline with triggers, overlays and scroll actions remains outstanding; current release supports page navigation and button-linked transitions.
+- Dedicated image generation and stronger screenshot-to-editable-layout reconstruction remain outstanding; current image layers use curated remote image assets.
+- Marketplace/plugin ecosystem, shared team libraries and design-to-code synchronization remain outstanding.
 
-Some cloud features require the matching Supabase migrations and Edge Function version to be deployed; source changes in this repository alone do not deploy Supabase functions. The current GitHub frontend build does not verify Supabase SQL execution, Realtime configuration, Gemini credentials, OAuth provider setup or the deployed Edge Function.
+Supabase SQL migrations must be applied in numeric order before the corresponding cloud features can be considered verified. Source changes in this repository do not deploy Supabase functions or execute SQL migrations. Production readiness still requires end-to-end checks of SQL/RLS, Realtime authorization, Gemini credentials, OAuth providers, storage policies and invitation flows.
 
 ### Live collaboration behavior
-The editor opens a Supabase Realtime channel scoped to the project ID, tracks online collaborators through presence, and broadcasts canvas layer/page updates to other connected editors. This is best-effort last-update-wins synchronization, not a conflict-free operational-transform/CRDT engine. Supabase Realtime must be enabled and configured for the project, and collaborators must already have access to the same project ID. Workspace invitations and enforceable team roles remain future work.
+The editor opens a private Supabase Realtime channel scoped to the project ID, tracks online collaborators through presence, and broadcasts canvas layer/page updates to project members. It is best-effort last-update-wins synchronization, not a conflict-free operational-transform/CRDT engine. Viewer access is read-only in the editor; owner/editor roles can edit subject to database RLS. Supabase Realtime and all documented migrations must be active for collaboration to work.
