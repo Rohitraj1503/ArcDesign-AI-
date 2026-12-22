@@ -101,6 +101,7 @@ The function verifies the user's Supabase JWT. Keep `GEMINI_API_KEY` in Supabase
 Apply all Supabase migrations in numeric order, including:
 - `202612210005_workspace_collaboration.sql` — project membership, owner/editor/viewer roles, email-bound invitation tokens, acceptance RPCs, and private project broadcast authorization.
 - `202612210006_realtime_presence_policies.sql` — restricts Realtime presence to authenticated project members.
+- `202612220001_fix_project_broadcast_topic_role.sql` — corrects the project ID offset used by the private editor-broadcast authorization policy.
 
 Project owners can invite an existing ArcDesign account by email from the editor's **Invite** control. The recipient opens the invitation link and signs in using that same email address. Invitations expire after seven days and are single-use. Editors can update project content; viewers can read but cannot broadcast edits; only owners can invite or delete projects. Realtime uses private channels and is best-effort last-update-wins synchronization, not a CRDT.
 
