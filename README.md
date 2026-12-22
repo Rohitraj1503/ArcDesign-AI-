@@ -82,6 +82,16 @@ ArcDesign AI now includes a real prompt-to-design generation flow. The AI Studio
    supabase functions deploy generate-design --project-ref jpxiacvsbajjxsqczwnk
    ```
 4. Ensure the Vercel production environment has `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` configured, then redeploy the frontend.
+
+### Dedicated AI image generation
+
+The editor's **AI Image** action calls the authenticated `generate-image` Supabase Edge Function. It uses Gemini `gemini-3.1-flash-image`, then uploads the returned image into the signed-in user's `arcdesign-assets` folder before inserting it into the canvas and Asset Vault. Deploy it with:
+
+```bash
+supabase functions deploy generate-image --project-ref jpxiacvsbajjxsqczwnk
+```
+
+The function reuses the `GEMINI_API_KEY` Supabase secret. The `arcdesign-assets` bucket migration must be applied first. Image generation uses a billable Gemini model; monitor the Google AI Studio project usage.
 5. Sign in to ArcDesign AI, open **AI Studio**, enter a detailed prompt and generate.
 
 The function verifies the user's Supabase JWT. Keep `GEMINI_API_KEY` in Supabase Edge Function secrets only; never add it to Vercel's `VITE_*` variables or frontend source.
