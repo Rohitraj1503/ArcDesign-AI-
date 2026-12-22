@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import './styles.css';
 import { supabase, isSupabaseConfigured } from './lib/supabase.js';
+import { normalizeTemplateLineBreaks } from './lib/template-text.js';
 
 const features = [
   { icon: Sparkles, title: 'AI Design Generation', desc: 'Turn a simple prompt into editable interfaces, complete screens and full websites.', tone: 'lime' },
@@ -27,9 +28,6 @@ const plans = [
 
 function Logo() { return <a className="brand" href="#home" aria-label="ArcDesign AI home"><span className="brand-mark"><span /></span><span>ArcDesign <b>AI</b></span></a>; }
 
-function normalizeTemplateLineBreaks(value) {
-  return String(value ?? '').replace(/\\+r?n/g, '\n');
-}
 function Button({ children, kind='primary', href='#pricing', ...props }) { return <a className={`btn ${kind}`} href={href} {...props}>{children}</a>; }
 
 function EditorPreview() {
